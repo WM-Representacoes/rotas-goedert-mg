@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Rotas — Goedert MG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F5F1;
+    --ink:#14181C;
+    --muted:#6E7178;
+    --line:#DEDCD2;
+    --surface:#FFFFFF;
+    --green:#1E5631;
+    --green-ink:#EAF2EC;
+    --amber:#C6811F;
+    --amber-ink:#FBF1E1;
+    --red:#A93A2E;
+    --red-ink:#F8ECE9;
+    --blue:#2C4A7C;
+    --blue-ink:#EBF0F7;
+    --radius:14px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Big Shoulders Display',system-ui,sans-serif;
+    font-weight:800;
+    letter-spacing:0.01em;
+    text-transform:uppercase;
+    margin:0;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  #app{max-width:560px;margin:0 auto;min-height:100vh;background:var(--paper);position:relative;display:flex;flex-direction:column;}
+
+  /* ---------- HEADER ---------- */
+  header.topbar{
+    position:sticky;top:0;z-index:20;
+    background:var(--ink);color:var(--paper);
+    display:flex;align-items:center;gap:12px;
+    padding:16px 18px calc(16px);
+    min-height:64px;
+  }
+  header.topbar .back{
+    background:none;border:0;color:var(--paper);
+    font-size:22px;line-height:1;cursor:pointer;padding:4px 6px 4px 0;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  header.topbar .titles{flex:1;min-width:0;}
+  header.topbar .eyebrow{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;
+    color:#B9C4BC;text-transform:uppercase;margin-bottom:2px;
+  }
+  header.topbar h1{font-size:22px;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  header.topbar .gear{
+    background:none;border:1px solid #3A4A42;color:var(--paper);
+    width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:16px;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+
+  main{flex:1;padding:16px 16px calc(90px + var(--safe-bottom));}
+
+  /* ---------- EMPTY / ERROR ---------- */
+  .empty{
+    border:1px dashed var(--line);border-radius:var(--radius);
+    padding:32px 20px;text-align:center;color:var(--muted);margin-top:24px;
+  }
+  .empty h2{font-size:20px;color:var(--ink);margin-bottom:8px;}
+  .empty p{font-size:14px;line-height:1.5;margin:0 0 16px;}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--ink);color:var(--paper);border:0;border-radius:10px;
+    padding:12px 18px;font-weight:600;font-size:14px;cursor:pointer;font-family:'Inter',sans-serif;
+  }
+  .btn.secondary{background:transparent;color:var(--ink);border:1px solid var(--line);}
+  .btn.block{width:100%;}
+
+  /* ---------- MANIFEST CARD (signature element) ---------- */
+  .tag{
+    position:relative;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px 16px 16px 22px;
+    margin-bottom:12px;
+    display:flex;align-items:center;gap:14px;
+    cursor:pointer;
+    background-image: radial-gradient(circle at 0 50%, var(--paper) 6px, transparent 7px);
+  }
+  .tag::before{
+    content:"";
+    position:absolute;left:9px;top:12px;bottom:12px;
+    border-left:2px dashed var(--line);
+  }
+  .tag .stub{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);
+    writing-mode:vertical-rl;text-orientation:mixed;letter-spacing:.08em;
+    flex-shrink:0;
+  }
+  .tag .body{flex:1;min-width:0;}
+  .tag .code{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--green);letter-spacing:.06em;margin-bottom:4px;}
+  .tag h3{font-size:21px;color:var(--ink);line-height:1.05;}
+  .tag .meta{font-size:12.5px;color:var(--muted);margin-top:5px;}
+  .tag .chev{font-size:20px;color:var(--muted);flex-shrink:0;}
+  .badge{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;
+    padding:3px 8px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase;
+    background:var(--green-ink);color:var(--green);margin-right:6px;
+  }
+
+  /* ---------- CLIENT ROW ---------- */
+  .client-row{
+    display:flex;align-items:center;gap:12px;
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:13px 14px;margin-bottom:10px;cursor:pointer;
+  }
+  .client-row .order{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:var(--paper);
+    background:var(--ink);width:28px;height:28px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .client-row .info{flex:1;min-width:0;}
+  .client-row .info h3{font-size:17px;text-transform:none;font-weight:700;font-family:'Inter',sans-serif;letter-spacing:0;}
+  .client-row .info p{margin:2px 0 0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;background:var(--muted);}
+  .dot.status-fechada{background:var(--green);}
+  .dot.status-negociacao{background:var(--amber);}
+  .dot.status-sem-interesse{background:var(--red);}
+  .dot.status-retorno{background:var(--blue);}
+
+  /* ---------- CLIENT DETAIL ---------- */
+  .client-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;margin-bottom:16px;
+  }
+  .client-card h2{font-size:26px;line-height:1.05;margin-bottom:10px;}
+  .client-card .field{display:flex;gap:8px;font-size:13.5px;padding:6px 0;border-top:1px solid var(--line);}
+  .client-card .field:first-of-type{border-top:none;}
+  .client-card .field .k{color:var(--muted);width:78px;flex-shrink:0;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding-top:1px;}
+  .client-card .field .v{flex:1;}
+  .client-card .field a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink);}
+
+  .section-label{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--muted);margin:22px 0 10px;
+  }
+
+  .note{
+    position:relative;background:var(--surface);border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px 12px 18px;margin-bottom:10px;
+  }
+  .note::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:2px;background:var(--muted);}
+  .note.status-fechada::before{background:var(--green);}
+  .note.status-negociacao::before{background:var(--amber);}
+  .note.status-sem-interesse::before{background:var(--red);}
+  .note.status-retorno::before{background:var(--blue);}
+  .note .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px;}
+  .note .status-label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;}
+  .note.status-fechada .status-label{color:var(--green);}
+  .note.status-negociacao .status-label{color:var(--amber);}
+  .note.status-sem-interesse .status-label{color:var(--red);}
+  .note.status-retorno .status-label{color:var(--blue);}
+  .note .date{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);white-space:nowrap;}
+  .note p{margin:0;font-size:14px;line-height:1.45;}
+  .note .who{font-size:11.5px;color:var(--muted);margin-top:6px;}
+
+  /* ---------- STICKY ADD-BUTTON ---------- */
+  .fab-bar{
+    position:sticky;bottom:0;left:0;right:0;
+    background:linear-gradient(180deg, rgba(246,245,241,0) 0%, var(--paper) 35%);
+    padding:18px 16px calc(16px + var(--safe-bottom));
+  }
+
+  /* ---------- SHEET (bottom modal) ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(20,24,28,.45);z-index:40;
+    display:none;align-items:flex-end;justify-content:center;
+  }
+  .overlay.open{display:flex;}
+  .sheet{
+    background:var(--paper);width:100%;max-width:560px;
+    border-radius:20px 20px 0 0;padding:20px 18px calc(20px + var(--safe-bottom));
+    max-height:88vh;overflow-y:auto;
+  }
+  .sheet h2{font-size:22px;margin-bottom:14px;}
+  .sheet label{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 0 6px;font-family:'IBM Plex Mono',monospace;}
+  .status-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .status-opt{
+    border:1.5px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center;
+    font-size:13px;font-weight:600;cursor:pointer;background:var(--surface);
+  }
+  .status-opt.sel-fechada{border-color:var(--green);background:var(--green-ink);color:var(--green);}
+  .status-opt.sel-negociacao{border-color:var(--amber);background:var(--amber-ink);color:var(--amber);}
+  .status-opt.sel-sem-interesse{border-color:var(--red);background:var(--red-ink);color:var(--red);}
+  .status-opt.sel-retorno{border-color:var(--blue);background:var(--blue-ink);color:var(--blue);}
+  textarea, input[type=text]{
+    width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;
+    font-family:'Inter',sans-serif;font-size:15px;background:var(--surface);color:var(--ink);
+    resize:vertical;
+  }
+  textarea{min-height:90px;}
+  .sheet-actions{display:flex;gap:10px;margin-top:20px;}
+  .sheet-actions .btn{flex:1;}
+
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+    background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:10px;
+    font-size:13.5px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+
+  .loader{display:flex;justify-content:center;padding:60px 0;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:13px;}
+
+  ::selection{background:var(--green-ink);}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <button class="back" id="btnBack" style="display:none;" aria-label="Voltar">←</button>
+    <div class="titles">
+      <div class="eyebrow" id="eyebrow">Goedert MG</div>
+      <h1 id="pageTitle">Minhas rotas</h1>
+    </div>
+    <button class="gear" id="btnSettings" aria-label="Configurações">⚙</button>
+  </header>
+
+  <main id="content">
+    <div class="loader">carregando…</div>
+  </main>
+
+</div>
+
+<div class="overlay" id="noteOverlay">
+  <div class="sheet">
+    <h2>Nova anotação</h2>
+    <label>Situação da venda</label>
+    <div class="status-grid" id="statusGrid">
+      <div class="status-opt" data-status="fechada">Venda fechada</div>
+      <div class="status-opt" data-status="negociacao">Em negociação</div>
+      <div class="status-opt" data-status="retorno">Vai retornar</div>
+      <div class="status-opt" data-status="sem-interesse">Sem interesse</div>
+    </div>
+    <label>Observação</label>
+    <textarea id="noteText" placeholder="O que aconteceu na visita?"></textarea>
+    <div class="sheet-actions">
+      <button class="btn secondary block" id="btnCancelNote">Cancelar</button>
+      <button class="btn block" id="btnSaveNote">Salvar anotação</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="settingsOverlay">
+  <div class="sheet">
+    <h2>Configurações</h2>
+    <label>Seu nome (vendedor)</label>
+    <input type="text" id="cfgVendedor" placeholder="Ex.: João Pedro">
+    <label>URL do Apps Script (fonte de dados)</label>
+    <input type="text" id="cfgApiUrl" placeholder="https://script.google.com/macros/s/.../exec">
+    <div class="sheet-actions">
+      <button class="btn secondary block" id="btnCancelCfg">Cancelar</button>
+      <button class="btn block" id="btnSaveCfg">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE = {
+    apiUrl: 'goedert_api_url',
+    vendedor: 'goedert_vendedor',
+    cache: 'goedert_cache'
+  };
+
+  var state = {
+    view: 'rotas',        // rotas | clientes | cliente
+    rotas: [],
+    clientes: [],
+    anotacoes: [],
+    currentRota: null,
+    currentCliente: null,
+    selectedStatus: null
+  };
+
+  var el = {
+    content: document.getElementById('content'),
+    pageTitle: document.getElementById('pageTitle'),
+    eyebrow: document.getElementById('eyebrow'),
+    back: document.getElementById('btnBack'),
+    settingsBtn: document.getElementById('btnSettings'),
+    noteOverlay: document.getElementById('noteOverlay'),
+    settingsOverlay: document.getElementById('settingsOverlay'),
+    toast: document.getElementById('toast')
+  };
+
+  function getApiUrl(){ return localStorage.getItem(STORAGE.apiUrl) || ''; }
+  function getVendedor(){ return localStorage.getItem(STORAGE.vendedor) || ''; }
+
+  function showToast(msg){
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    setTimeout(function(){ el.toast.classList.remove('show'); }, 2400);
+  }
+
+  function statusClass(s){
+    if(!s) return '';
+    return 'status-' + String(s).toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'');
+  }
+  function statusLabel(s){
+    var map = {
+      'fechada':'Venda fechada',
+      'negociacao':'Em negociação',
+      'retorno':'Vai retornar',
+      'sem-interesse':'Sem interesse'
+    };
+    return map[statusClass(s).replace('status-','')] || (s || 'Sem registro');
+  }
+
+  function lastAnotacaoFor(clienteId){
+    var list = state.anotacoes.filter(function(a){ return String(a.id_cliente) === String(clienteId); });
+    if(!list.length) return null;
+    list.sort(function(a,b){ return new Date(b.data) - new Date(a.data); });
+    return list[0];
+  }
+
+  function formatDate(d){
+    try{
+      var dt = new Date(d);
+      if(isNaN(dt.getTime())) return d;
+      return dt.toLocaleDateString('pt-BR', {day:'2-digit', month:'short'}) + ' · ' +
+             dt.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+    }catch(e){ return d; }
+  }
+
+  // ---------------- DATA LOADING ----------------
+  function loadData(){
+    var apiUrl = getApiUrl();
+    if(!apiUrl){
+      renderNoConfig();
+      return;
+    }
+    el.content.innerHTML = '<div class="loader">carregando rotas…</div>';
+    fetch(apiUrl)
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        state.rotas = data.rotas || [];
+        state.clientes = data.clientes || [];
+        state.anotacoes = data.anotacoes || [];
+        localStorage.setItem(STORAGE.cache, JSON.stringify(data));
+        renderCurrentView();
+      })
+      .catch(function(err){
+        var cached = localStorage.getItem(STORAGE.cache);
+        if(cached){
+          var data = JSON.parse(cached);
+          state.rotas = data.rotas || [];
+          state.clientes = data.clientes || [];
+          state.anotacoes = data.anotacoes || [];
+          renderCurrentView();
+          showToast('Sem conexão — mostrando dados salvos');
+        } else {
+          renderLoadError();
+        }
+      });
+  }
+
+  function renderNoConfig(){
+    el.pageTitle.textContent = 'Configuração pendente';
+    el.content.innerHTML =
+      '<div class="empty">' +
+        '<h2>Ainda não configurado</h2>' +
+        '<p>Toque na engrenagem no topo e cole a URL do Apps Script ligado à planilha de rotas.</p>' +
+        '<button class="btn" id="btnOpenCfgEmpty">Abrir configurações</button>' +
+      '</div>';
+    document.getElementById('btnOpenCfgEmpty').onclick = openSettings;
+  }
+
+  function renderLoadError(){
+    el.content.innerHTML =
+      '<div class="empty">' +
+        '<h2>Não foi possível carregar</h2>' +
+        '<p>Confira sua internet ou a URL configurada nas configurações e tente novamente.</p>' +
+        '<button class="btn" id="btnRetry">Tentar de novo</button>' +
+      '</div>';
+    document.getElementById('btnRetry').onclick = loadData;
+  }
+
+  // ---------------- VIEWS ----------------
+  function renderCurrentView(){
+    if(state.view === 'rotas') renderRotas();
+    else if(state.view === 'clientes') renderClientes();
+    else if(state.view === 'cliente') renderClienteDetail();
+  }
+
+  function renderRotas(){
+    el.back.style.display = 'none';
+    el.eyebrow.textContent = getVendedor() ? ('Olá, ' + getVendedor()) : 'Goedert MG';
+    el.pageTitle.textContent = 'Minhas rotas';
+
+    if(!state.rotas.length){
+      el.content.innerHTML = '<div class="empty"><h2>Nenhuma rota ainda</h2><p>Assim que uma rota for cadastrada na planilha, ela aparece aqui.</p></div>';
+      return;
+    }
+
+    var html = '';
+    state.rotas.forEach(function(r){
+      var count = state.clientes.filter(function(c){ return String(c.id_rota) === String(r.id_rota); }).length;
+      html +=
+        '<div class="tag" data-rota="' + escapeAttr(r.id_rota) + '">' +
+          '<div class="stub">ROTA</div>' +
+          '<div class="body">' +
+            '<div class="code">' + escapeHtml(r.id_rota) + '</div>' +
+            '<h3>' + escapeHtml(r.nome_rota || 'Sem nome') + '</h3>' +
+            '<div class="meta">' + (r.regiao ? escapeHtml(r.regiao) + ' · ' : '') + count + (count === 1 ? ' cliente' : ' clientes') + '</div>' +
+          '</div>' +
+          '<div class="chev">›</div>' +
+        '</div>';
+    });
+    el.content.innerHTML = html;
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rota]'), function(node){
+      node.addEventListener('click', function(){
+        openRota(node.getAttribute('data-rota'));
+      });
+    });
+  }
+
+  function openRota(id){
+    state.currentRota = state.rotas.find(function(r){ return String(r.id_rota) === String(id); });
+    state.view = 'clientes';
+    renderClientes();
+  }
+
+  function renderClientes(){
+    el.back.style.display = 'inline-block';
+    var rota = state.currentRota;
+    el.eyebrow.textContent = rota.id_rota;
+    el.pageTitle.textContent = rota.nome_rota || 'Rota';
+
+    var list = state.clientes
+      .filter(function(c){ return String(c.id_rota) === String(rota.id_rota); })
+      .sort(function(a,b){ return (Number(a.ordem)||0) - (Number(b.ordem)||0); });
+
+    if(!list.length){
+      el.content.innerHTML = '<div class="empty"><h2>Sem clientes nesta rota</h2><p>Cadastre clientes na planilha vinculando o id_rota <span class="mono">' + escapeHtml(rota.id_rota) + '</span>.</p></div>';
+      return;
+    }
+
+    var html = '<div class="section-label">' + list.length + (list.length===1?' parada':' paradas') + ' nesta rota</div>';
+    list.forEach(function(c, i){
+      var last = lastAnotacaoFor(c.id_cliente);
+      var sClass = last ? statusClass(last.status_venda) : '';
+      html +=
+        '<div class="client-row" data-cliente="' + escapeAttr(c.id_cliente) + '">' +
+          '<div class="order">' + (i+1) + '</div>' +
+          '<div class="info">' +
+            '<h3>' + escapeHtml(c.nome_cliente || 'Sem nome') + '</h3>' +
+            '<p>' + escapeHtml(c.endereco || c.contato || '') + '</p>' +
+          '</div>' +
+          '<div class="dot ' + sClass + '"></div>' +
+        '</div>';
+    });
+    el.content.innerHTML = html;
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cliente]'), function(node){
+      node.addEventListener('click', function(){
+        openCliente(node.getAttribute('data-cliente'));
+      });
+    });
+  }
+
+  function openCliente(id){
+    state.currentCliente = state.clientes.find(function(c){ return String(c.id_cliente) === String(id); });
+    state.view = 'cliente';
+    renderClienteDetail();
+  }
+
+  function renderClienteDetail(){
+    el.back.style.display = 'inline-block';
+    var c = state.currentCliente;
+    el.eyebrow.textContent = state.currentRota ? state.currentRota.nome_rota : '';
+    el.pageTitle.textContent = c.nome_cliente || 'Cliente';
+
+    var notas = state.anotacoes
+      .filter(function(a){ return String(a.id_cliente) === String(c.id_cliente); })
+      .sort(function(a,b){ return new Date(b.data) - new Date(a.data); });
+
+    var html = '<div class="client-card">' +
+      '<h2>' + escapeHtml(c.nome_cliente || 'Sem nome') + '</h2>';
+    if(c.endereco) html += fieldRow('Endereço', escapeHtml(c.endereco));
+    if(c.contato) html += fieldRow('Contato', escapeHtml(c.contato));
+    if(c.telefone) html += fieldRow('Telefone', '<a href="tel:' + escapeAttr(c.telefone) + '">' + escapeHtml(c.telefone) + '</a>');
+    html += '</div>';
+
+    html += '<div class="section-label">Histórico de anotações</div>';
+    if(!notas.length){
+      html += '<div class="empty" style="margin-top:0;"><p>Nenhuma anotação ainda. Registre a primeira visita com o botão abaixo.</p></div>';
+    } else {
+      notas.forEach(function(n){
+        var sClass = statusClass(n.status_venda);
+        html +=
+          '<div class="note ' + sClass + '">' +
+            '<div class="head">' +
+              '<span class="status-label">' + escapeHtml(statusLabel(n.status_venda)) + '</span>' +
+              '<span class="date mono">' + escapeHtml(formatDate(n.data)) + '</span>' +
+            '</div>' +
+            '<p>' + escapeHtml(n.observacao || '') + '</p>' +
+            (n.vendedor ? '<div class="who">' + escapeHtml(n.vendedor) + '</div>' : '') +
+          '</div>';
+      });
+    }
+
+    html += '<div class="fab-bar"><button class="btn block" id="btnNewNote">+ Nova anotação</button></div>';
+
+    el.content.innerHTML = html;
+    document.getElementById('btnNewNote').onclick = openNoteSheet;
+  }
+
+  function fieldRow(k, v){
+    return '<div class="field"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
+  }
+
+  // ---------------- NAVIGATION ----------------
+  el.back.addEventListener('click', function(){
+    if(state.view === 'cliente'){ state.view = 'clientes'; renderClientes(); }
+    else if(state.view === 'clientes'){ state.view = 'rotas'; renderRotas(); }
+  });
+
+  // ---------------- NOTE SHEET ----------------
+  function openNoteSheet(){
+    state.selectedStatus = null;
+    document.getElementById('noteText').value = '';
+    Array.prototype.forEach.call(document.querySelectorAll('.status-opt'), function(o){
+      o.className = 'status-opt';
+    });
+    el.noteOverlay.classList.add('open');
+  }
+  function closeNoteSheet(){ el.noteOverlay.classList.remove('open'); }
+
+  document.getElementById('btnCancelNote').addEventListener('click', closeNoteSheet);
+  el.noteOverlay.addEventListener('click', function(e){ if(e.target === el.noteOverlay) closeNoteSheet(); });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.status-opt'), function(opt){
+    opt.addEventListener('click', function(){
+      var s = opt.getAttribute('data-status');
+      state.selectedStatus = s;
+      Array.prototype.forEach.call(document.querySelectorAll('.status-opt'), function(o){
+        o.className = 'status-opt' + (o === opt ? ' sel-' + s : '');
+      });
+    });
+  });
+
+  document.getElementById('btnSaveNote').addEventListener('click', function(){
+    var text = document.getElementById('noteText').value.trim();
+    if(!state.selectedStatus){ showToast('Escolha a situação da venda'); return; }
+    if(!text){ showToast('Escreva uma observação'); return; }
+    var vendedor = getVendedor();
+    if(!vendedor){ closeNoteSheet(); openSettings(); showToast('Informe seu nome primeiro'); return; }
+
+    var payload = {
+      action: 'addAnotacao',
+      id_cliente: state.currentCliente.id_cliente,
+      vendedor: vendedor,
+      status_venda: state.selectedStatus,
+      observacao: text
+    };
+
+    var btn = document.getElementById('btnSaveNote');
+    btn.textContent = 'Salvando…';
+    btn.disabled = true;
+
+    fetch(getApiUrl(), {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload)
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(resp){
+      state.anotacoes.push({
+        id_cliente: payload.id_cliente,
+        data: new Date().toISOString(),
+        vendedor: vendedor,
+        status_venda: state.selectedStatus,
+        observacao: text
+      });
+      closeNoteSheet();
+      renderClienteDetail();
+      showToast('Anotação salva');
+    })
+    .catch(function(){
+      showToast('Falha ao salvar — verifique a internet');
+    })
+    .finally(function(){
+      btn.textContent = 'Salvar anotação';
+      btn.disabled = false;
+    });
+  });
+
+  // ---------------- SETTINGS ----------------
+  function openSettings(){
+    document.getElementById('cfgVendedor').value = getVendedor();
+    document.getElementById('cfgApiUrl').value = getApiUrl();
+    el.settingsOverlay.classList.add('open');
+  }
+  function closeSettings(){ el.settingsOverlay.classList.remove('open'); }
+
+  el.settingsBtn.addEventListener('click', openSettings);
+  document.getElementById('btnCancelCfg').addEventListener('click', closeSettings);
+  el.settingsOverlay.addEventListener('click', function(e){ if(e.target === el.settingsOverlay) closeSettings(); });
+
+  document.getElementById('btnSaveCfg').addEventListener('click', function(){
+    var vendedor = document.getElementById('cfgVendedor').value.trim();
+    var apiUrl = document.getElementById('cfgApiUrl').value.trim();
+    localStorage.setItem(STORAGE.vendedor, vendedor);
+    localStorage.setItem(STORAGE.apiUrl, apiUrl);
+    closeSettings();
+    state.view = 'rotas';
+    loadData();
+  });
+
+  // ---------------- UTIL ----------------
+  function escapeHtml(str){
+    if(str === undefined || str === null) return '';
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function escapeAttr(str){ return escapeHtml(str); }
+
+  // ---------------- INIT ----------------
+  if(!getVendedor() || !getApiUrl()){
+    // still try to load if apiUrl exists; only block on missing vendedor at note-save time
+  }
+  loadData();
+
+})();
+</script>
+</body>
+</html>
