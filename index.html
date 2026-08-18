@@ -266,8 +266,8 @@
     <h2>Configurações</h2>
     <label>Seu nome (vendedor)</label>
     <input type="text" id="cfgVendedor" placeholder="Ex.: João Pedro">
-    <label>URL do Apps Script (fonte de dados)</label>
-    <input type="text" id="cfgApiUrl" placeholder="https://script.google.com/macros/s/.../exec">
+    <label>Código de acesso</label>
+    <input type="text" id="cfgCodigo" placeholder="Fornecido pela empresa">
     <div class="sheet-actions">
       <button class="btn secondary block" id="btnCancelCfg">Cancelar</button>
       <button class="btn block" id="btnSaveCfg">Salvar</button>
@@ -281,9 +281,14 @@
 (function(){
   "use strict";
 
+  // URL fixa do Apps Script — a mesma para todos os vendedores.
+  // Se um dia você reimplantar o Apps Script e a URL mudar, atualize aqui
+  // e suba o arquivo de novo no GitHub.
+  var API_URL = 'https://script.google.com/macros/s/AKfycbyL3LG-23h26SB3yLcHRTmCuc6mkd7Wumaf_RJSuPmx2oY2RcNoDwYCFxOWDtSW6Kt9rw/exec';
+
   var STORAGE = {
-    apiUrl: 'goedert_api_url',
     vendedor: 'goedert_vendedor',
+    codigo: 'goedert_codigo_acesso',
     cache: 'goedert_cache'
   };
 
@@ -308,8 +313,8 @@
     toast: document.getElementById('toast')
   };
 
-  function getApiUrl(){ return localStorage.getItem(STORAGE.apiUrl) || ''; }
   function getVendedor(){ return localStorage.getItem(STORAGE.vendedor) || ''; }
+  function getCodigo(){ return localStorage.getItem(STORAGE.codigo) || ''; }
 
   function showToast(msg){
     el.toast.textContent = msg;
@@ -349,15 +354,18 @@
 
   // ---------------- DATA LOADING ----------------
   function loadData(){
-    var apiUrl = getApiUrl();
-    if(!apiUrl){
+    if(!getVendedor() || !getCodigo()){
       renderNoConfig();
       return;
     }
     el.content.innerHTML = '<div class="loader">carregando rotas…</div>';
-    fetch(apiUrl)
+    fetch(API_URL + '?code=' + encodeURIComponent(getCodigo()))
       .then(function(r){ return r.json(); })
       .then(function(data){
+        if(data.erro === 'codigo_invalido'){
+          renderCodeError();
+          return;
+        }
         state.rotas = data.rotas || [];
         state.clientes = data.clientes || [];
         state.anotacoes = data.anotacoes || [];
@@ -384,10 +392,21 @@
     el.content.innerHTML =
       '<div class="empty">' +
         '<h2>Ainda não configurado</h2>' +
-        '<p>Toque na engrenagem no topo e cole a URL do Apps Script ligado à planilha de rotas.</p>' +
+        '<p>Toque na engrenagem no topo e informe seu nome e o código de acesso fornecido pela empresa.</p>' +
         '<button class="btn" id="btnOpenCfgEmpty">Abrir configurações</button>' +
       '</div>';
     document.getElementById('btnOpenCfgEmpty').onclick = openSettings;
+  }
+
+  function renderCodeError(){
+    el.pageTitle.textContent = 'Código incorreto';
+    el.content.innerHTML =
+      '<div class="empty">' +
+        '<h2>Código de acesso incorreto</h2>' +
+        '<p>Confira o código com a empresa e tente de novo.</p>' +
+        '<button class="btn" id="btnOpenCfgWrong">Corrigir código</button>' +
+      '</div>';
+    document.getElementById('btnOpenCfgWrong').onclick = openSettings;
   }
 
   function renderLoadError(){
@@ -574,6 +593,7 @@
 
     var payload = {
       action: 'addAnotacao',
+      code: getCodigo(),
       id_cliente: state.currentCliente.id_cliente,
       vendedor: vendedor,
       status_venda: state.selectedStatus,
@@ -584,7 +604,7 @@
     btn.textContent = 'Salvando…';
     btn.disabled = true;
 
-    fetch(getApiUrl(), {
+    fetch(API_URL, {
       method: 'POST',
       headers: {'Content-Type': 'text/plain;charset=utf-8'},
       body: JSON.stringify(payload)
@@ -614,7 +634,7 @@
   // ---------------- SETTINGS ----------------
   function openSettings(){
     document.getElementById('cfgVendedor').value = getVendedor();
-    document.getElementById('cfgApiUrl').value = getApiUrl();
+    document.getElementById('cfgCodigo').value = getCodigo();
     el.settingsOverlay.classList.add('open');
   }
   function closeSettings(){ el.settingsOverlay.classList.remove('open'); }
@@ -625,9 +645,9 @@
 
   document.getElementById('btnSaveCfg').addEventListener('click', function(){
     var vendedor = document.getElementById('cfgVendedor').value.trim();
-    var apiUrl = document.getElementById('cfgApiUrl').value.trim();
+    var codigo = document.getElementById('cfgCodigo').value.trim();
     localStorage.setItem(STORAGE.vendedor, vendedor);
-    localStorage.setItem(STORAGE.apiUrl, apiUrl);
+    localStorage.setItem(STORAGE.codigo, codigo);
     closeSettings();
     state.view = 'rotas';
     loadData();
@@ -643,9 +663,6 @@
   function escapeAttr(str){ return escapeHtml(str); }
 
   // ---------------- INIT ----------------
-  if(!getVendedor() || !getApiUrl()){
-    // still try to load if apiUrl exists; only block on missing vendedor at note-save time
-  }
   loadData();
 
 })();
