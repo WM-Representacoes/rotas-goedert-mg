@@ -481,6 +481,11 @@
     }
 
     var html = '<div class="section-label">' + list.length + (list.length===1?' parada':' paradas') + ' nesta rota</div>';
+
+    if(rota.link_mapa){
+      html += '<a class="btn secondary block" style="margin-bottom:14px;text-decoration:none;" target="_blank" rel="noopener" href="' + escapeAttr(rota.link_mapa) + '">🗺️ Ver mapa completo da rota</a>';
+    }
+
     list.forEach(function(c, i){
       var last = lastAnotacaoFor(c.id_cliente);
       var sClass = last ? statusClass(last.status_venda) : '';
@@ -525,6 +530,11 @@
     if(c.contato) html += fieldRow('Contato', escapeHtml(c.contato));
     if(c.telefone) html += fieldRow('Telefone', '<a href="tel:' + escapeAttr(c.telefone) + '">' + escapeHtml(c.telefone) + '</a>');
     html += '</div>';
+
+    if(c.endereco){
+      var mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(c.endereco) + '&travelmode=driving';
+      html += '<a class="btn block" style="margin-bottom:16px;text-decoration:none;" target="_blank" rel="noopener" href="' + mapsUrl + '">📍 Abrir no Google Maps</a>';
+    }
 
     html += '<div class="section-label">Histórico de anotações</div>';
     if(!notas.length){
