@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>WM Representações</title>
 <meta name="theme-color" content="#0B0B0B">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <meta name="description" content="Rotas e clientes — WM Representações">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -267,13 +268,13 @@
 
 <div class="overlay" id="resultOverlay">
   <div class="sheet">
-    <h2>Notas fiscais</h2>
+    <h2>Importar relatório</h2>
     <div id="resultBody"></div>
     <div class="sheet-actions"><button class="btn block" id="btnCloseResult">Fechar</button></div>
   </div>
 </div>
 
-<input type="file" id="nfFile" accept=".xml,text/xml,application/xml" multiple style="display:none">
+<input type="file" id="relFile" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="display:none">
 
 <div class="toast" id="toast"></div>
 
@@ -299,11 +300,12 @@
     view: 'rotas',          // rotas | hoje | clientes | cliente
     tab: 'rua',             // rua | escritorio | compras (dentro de cliente)
     from: 'clientes',       // de onde o cliente foi aberto: clientes | hoje
-    rotas: [], clientes: [], anotacoes: [], contatos: [],
+    rotas: [], clientes: [], anotacoes: [], contatos: [], ultimas: {},
     vendas: null, vendasErro: false,
     currentRota: null, currentCliente: null,
     selectedStatus: null,
-    paradosMostrar: POR_PAGINA
+    paradosMostrar: POR_PAGINA,
+    pararamMostrar: 15
   };
 
   var el = {
@@ -413,6 +415,7 @@
     state.clientes = data.clientes || [];
     state.anotacoes = data.anotacoes || [];
     state.contatos = data.contatos || [];
+    state.ultimas = data.ultimas || {};
   }
 
   function loadData(){
@@ -653,6 +656,22 @@
     return out;
   }
 
+  function diasDesdeCompra(id){
+    var u = state.ultimas[id];
+    if(!u || !u.u) return null;
+    return diasEntre(today(), new Date(u.u));
+  }
+  function listaPararam(){
+    var out = [];
+    state.clientes.forEach(function(c){
+      var d = diasDesdeCompra(c.id_cliente);
+      var t = (state.ultimas[c.id_cliente] || {}).t || 0;
+      if(d !== null && d >= 60 && d <= 365 && t > 0) out.push({c:c, dias:d, t:t});
+    });
+    out.sort(function(a,b){ return b.t - a.t; });
+    return out;
+  }
+
   function renderHoje(){
     el.back.style.display = 'none';
     el.brand.style.display = 'block';
@@ -661,9 +680,10 @@
 
     var retornos = listaRetornos();
     var parados = listaParados();
+    var pararam = listaPararam();
 
     var html = topNav('hoje');
-    html += '<button class="btn secondary block" id="btnNF" style="margin-bottom:6px;">' + ICON_UP + ' Enviar nota fiscal (XML)</button>';
+    html += '<button class="btn secondary block" id="btnImp" style="margin-bottom:6px;">' + ICON_UP + ' Importar relatório do mês (Excel)</button>';
 
     html += '<div class="section-label">Retornos para hoje · ' + retornos.length + '</div>';
     if(!retornos.length){
@@ -676,13 +696,25 @@
       });
     }
 
-    html += '<div class="section-label">Clientes parados · ' + parados.length + '</div>';
+    if(pararam.length){
+      html += '<div class="section-label">Compravam e pararam · ' + pararam.length + '</div>';
+      pararam.slice(0, state.pararamMostrar).forEach(function(r){
+        var rota = rotaById(r.c.id_rota);
+        html += hrow(r.c, brl(r.t) + ' nos últimos 12 meses' + (rota ? ' · ' + rota.nome_rota : ''), 'sem comprar há ' + r.dias + ' dias', 'late');
+      });
+      if(pararam.length > state.pararamMostrar){
+        html += '<button class="btn secondary more" id="btnMaisP">Mostrar mais (' + (pararam.length - state.pararamMostrar) + ')</button>';
+      }
+    }
+
+    html += '<div class="section-label">Clientes sem contato · ' + parados.length + '</div>';
     if(!parados.length){
       html += '<div class="empty" style="margin-top:0;padding:18px;"><p style="margin:0;">Ninguém parado. Boa!</p></div>';
     } else {
       parados.slice(0, state.paradosMostrar).forEach(function(r){
         var rota = rotaById(r.c.id_rota);
-        var sub = [r.c.status_segmentacao, rota ? rota.nome_rota : ''].filter(Boolean).join(' · ');
+        var dc = diasDesdeCompra(r.c.id_cliente);
+        var sub = [r.c.status_segmentacao, rota ? rota.nome_rota : '', dc !== null ? ('comprou há ' + dc + ' dias') : ''].filter(Boolean).join(' · ');
         var when = r.dias === null ? 'Nunca contatado' : ('há ' + r.dias + ' dias');
         html += hrow(r.c, sub, when, 'soft');
       });
@@ -693,9 +725,11 @@
     el.content.innerHTML = html;
     bindTopNav();
 
-    document.getElementById('btnNF').onclick = function(){ document.getElementById('nfFile').click(); };
+    document.getElementById('btnImp').onclick = function(){ document.getElementById('relFile').click(); };
     var mais = document.getElementById('btnMais');
     if(mais) mais.onclick = function(){ state.paradosMostrar += POR_PAGINA; renderHoje(); };
+    var maisP = document.getElementById('btnMaisP');
+    if(maisP) maisP.onclick = function(){ state.pararamMostrar += POR_PAGINA; renderHoje(); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-hcli]'), function(node){
       node.addEventListener('click', function(){ openCliente(node.getAttribute('data-hcli'), 'escritorio', 'hoje'); });
     });
@@ -855,12 +889,15 @@
     var notas = Object.keys(mapa).map(function(k){ return mapa[k]; }).sort(function(a,b){ return b.data - a.data; });
 
     var hoje = today();
-    var total = 0, total12 = 0;
+    var total = 0, total12 = 0, nCompras = 0, somaCompras = 0;
     notas.forEach(function(n){
       total += n.total;
       if(diasEntre(hoje, n.data) <= 365) total12 += n.total;
+      if(n.total > 0){ nCompras++; somaCompras += n.total; }
     });
-    var ticket = total / notas.length;
+    var ticket = nCompras ? somaCompras / nCompras : 0;
+    var comprasPos = notas.filter(function(n){ return n.total > 0; });
+    if(!comprasPos.length) comprasPos = notas;
 
     // produtos
     var prods = {};
@@ -883,12 +920,12 @@
     var html = '<div class="stats">' +
       stat('Últimos 12 meses', brl(total12)) +
       stat('Total no histórico', brl(total)) +
-      stat('Compras (notas)', String(notas.length)) +
+      stat('Compras (notas)', String(nCompras)) +
       stat('Ticket médio', brl(ticket)) +
       '</div>';
     html += '<div class="stats" style="margin-top:0;">' +
-      stat('Última compra', formatDay(notas[0].data)) +
-      stat('Há', diasEntre(hoje, notas[0].data) + ' dias') + '</div>';
+      stat('Última compra', formatDay(comprasPos[0].data)) +
+      stat('Há', diasEntre(hoje, comprasPos[0].data) + ' dias') + '</div>';
 
     html += '<div class="section-label">O que mais compra</div><div class="card">';
     topProds.forEach(function(p){
@@ -908,9 +945,9 @@
 
     html += '<div class="section-label">Histórico de notas</div>';
     notas.slice(0, 15).forEach(function(n){
-      html += '<div class="card"><div class="prow" style="border:0;padding-top:0;"><div class="n">NF ' + escapeHtml(n.nf) + ' · ' + escapeHtml(formatDay(n.data)) + '</div><div class="m"><b>' + brl(n.total) + '</b></div></div>';
+      html += '<div class="card"><div class="prow" style="border:0;padding-top:0;"><div class="n">' + (n.total < 0 ? 'Devolução · ' : '') + 'NF ' + escapeHtml(n.nf) + ' · ' + escapeHtml(formatDay(n.data)) + '</div><div class="m"><b>' + brl(n.total) + '</b></div></div>';
       n.itens.forEach(function(it){
-        html += '<div class="prow"><div class="n" style="font-weight:500;">' + escapeHtml(it.p) + '</div><div class="m">' + num(it.q) + ' un</div></div>';
+        html += '<div class="prow"><div class="n" style="font-weight:500;">' + escapeHtml(it.p) + '</div><div class="m">' + num(it.q) + ' un · ' + brl(it.v) + '</div></div>';
       });
       html += '</div>';
     });
@@ -924,6 +961,7 @@
   function sugestoes(clienteId){
     var hoje = today();
     var todas = state.vendas || [];
+    todas = todas.filter(function(v){ return Number(v.v) > 0; });
     var mine = todas.filter(function(v){ return String(v.c) === String(clienteId); });
     if(!mine.length) return [];
 
@@ -1170,56 +1208,152 @@
     });
   });
 
-  // ---------- ENVIAR NOTA FISCAL (XML) ----------
-  var nfInput = document.getElementById('nfFile');
-  nfInput.addEventListener('change', function(){
-    var files = Array.prototype.slice.call(nfInput.files || []);
-    nfInput.value = '';
-    if(!files.length) return;
-    enviarNotas(files);
+  // ---------- IMPORTAR RELATÓRIO DO MÊS (Excel da Goedert) ----------
+  var relInput = document.getElementById('relFile');
+  relInput.addEventListener('change', function(){
+    var f = relInput.files && relInput.files[0];
+    relInput.value = '';
+    if(f) importarRelatorio(f);
   });
 
-  function lerArquivo(f){
-    return new Promise(function(ok, fail){
-      var r = new FileReader();
-      r.onload = function(){ ok(String(r.result)); };
-      r.onerror = function(){ fail(); };
-      r.readAsText(f);
-    });
+  function norm(h){ return String(h == null ? '' : h).trim().toLowerCase(); }
+
+  function mostrarResultado(html){
+    document.getElementById('resultBody').innerHTML = html;
+    el.resultOverlay.classList.add('open');
   }
 
-  function enviarNotas(files){
-    var body = document.getElementById('resultBody');
-    body.innerHTML = '<div class="loader" id="nfProg">enviando 0/' + files.length + '…</div>';
-    el.resultOverlay.classList.add('open');
-    var linhas = [];
+  function dataParaIso(v){
+    if(typeof v === 'number' && v > 20000 && v < 80000){      // data do Excel (número de dias)
+      var d0 = new Date(Math.round((v - 25569) * 86400000));
+      return d0.getUTCFullYear() + '-' + ('0'+(d0.getUTCMonth()+1)).slice(-2) + '-' + ('0'+d0.getUTCDate()).slice(-2);
+    }
+    if(v instanceof Date && !isNaN(v.getTime())){
+      return v.getFullYear() + '-' + ('0'+(v.getMonth()+1)).slice(-2) + '-' + ('0'+v.getDate()).slice(-2);
+    }
+    var m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(m) return m[1] + '-' + m[2] + '-' + m[3];
+    m = String(v).match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if(m) return m[3] + '-' + m[2] + '-' + m[1];
+    return '';
+  }
+
+  function importarRelatorio(file){
+    if(!window.XLSX){ mostrarResultado('<div class="res-line"><span class="bad">Sem internet para abrir o Excel.</span><br>Conecte e tente de novo.</div>'); return; }
+    mostrarResultado('<div class="loader" id="relProg">lendo o arquivo…</div>');
+    var reader = new FileReader();
+    reader.onerror = function(){ mostrarResultado('<div class="res-line"><span class="bad">Não consegui abrir o arquivo.</span></div>'); };
+    reader.onload = function(){
+      var linhas;
+      try{
+        var wb = XLSX.read(reader.result, {type:'array'});
+        var ws = wb.Sheets[wb.SheetNames[0]];
+        var mat = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''});
+        linhas = prepararLinhas(mat);
+      }catch(e){
+        mostrarResultado('<div class="res-line"><span class="bad">Não consegui ler este arquivo.</span><br>Use o Excel (.xlsx) do relatório de vendas.</div>');
+        return;
+      }
+      if(linhas.erro){ mostrarResultado('<div class="res-line"><span class="bad">Formato diferente do esperado.</span><br>' + escapeHtml(linhas.erro) + '</div>'); return; }
+      if(!linhas.itens.length){ mostrarResultado('<div class="res-line"><span class="bad">Nenhuma linha de venda encontrada.</span></div>'); return; }
+      enviarEmLotes(linhas);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function prepararLinhas(mat){
+    // acha a linha do cabeçalho
+    var h = -1;
+    for(var i=0;i<Math.min(mat.length,10);i++){
+      if(mat[i].map(norm).indexOf('fatura_nota') >= 0){ h = i; break; }
+    }
+    if(h < 0) return {erro:'Não achei a coluna "fatura_nota" no cabeçalho.'};
+    var head = mat[h].map(norm);
+    function col(nome, ocorrencia){
+      var n = 0;
+      for(var k=0;k<head.length;k++){ if(head[k] === nome){ n++; if(n === (ocorrencia||1)) return k; } }
+      return -1;
+    }
+    var idx = {
+      nf: col('fatura_nota'), data: col('fatura_data'), crm: col('entida_id'), cnpj: col('entida_cnpj'),
+      nome: col('entida_nome', 2), prodId: col('subpro_id'), prod: col('subpro_comercial'),
+      qtd: col('itefat_qtde'), vun: col('valor_unitario'), total: col('total sem imposto'),
+      grupo: col('grupo_descricao'), cidade: col('munici_nome'), uf: col('estado_sigla')
+    };
+    var faltam = Object.keys(idx).filter(function(k){ return idx[k] < 0; });
+    if(faltam.length) return {erro:'Faltam colunas: ' + faltam.join(', ') + '.'};
+
+    var itens = [];
+    for(var r=h+1;r<mat.length;r++){
+      var row = mat[r];
+      var nf = String(row[idx.nf] == null ? '' : row[idx.nf]).trim();
+      var cnpj = String(row[idx.cnpj] == null ? '' : row[idx.cnpj]).replace(/\D/g,'');
+      var data = dataParaIso(row[idx.data]);
+      if(!nf || !cnpj || !data) continue;          // rodapé, "Total", filtros...
+      itens.push([
+        nf, data, String(row[idx.crm]).replace(/\.0+$/,''), cnpj, String(row[idx.nome]),
+        String(row[idx.prodId]).replace(/\.0+$/,''), String(row[idx.prod]),
+        Number(row[idx.qtd])||0, Number(row[idx.vun])||0, Number(row[idx.total])||0,
+        String(row[idx.grupo]||''), String(row[idx.cidade]||''), String(row[idx.uf]||'')
+      ]);
+    }
+    return {itens: itens};
+  }
+
+  function enviarEmLotes(pre){
+    var itens = pre.itens;
+    // agrupa por nota para que as linhas da mesma nota sempre vão juntas no mesmo lote
+    var porNota = {};
+    var ordem = [];
+    itens.forEach(function(it){
+      var k = it[0] + '|' + it[3];
+      if(!porNota[k]){ porNota[k] = []; ordem.push(k); }
+      porNota[k].push(it);
+    });
+    var lotes = [], atual = [];
+    ordem.forEach(function(k){
+      atual = atual.concat(porNota[k]);
+      if(atual.length >= 700){ lotes.push(atual); atual = []; }
+    });
+    if(atual.length) lotes.push(atual);
+
+    var tot = {recebidas:0, gravadas:0, repetidas:0};
+    var sem = {};
+    var erro = null;
     var seq = Promise.resolve();
-    files.forEach(function(f, i){
+    lotes.forEach(function(lote, i){
       seq = seq.then(function(){
-        document.getElementById('nfProg').textContent = 'enviando ' + (i+1) + '/' + files.length + '…';
-        if(!/\.xml$/i.test(f.name)){
-          linhas.push('<div class="res-line"><span class="bad">' + escapeHtml(f.name) + '</span><br>Envie o arquivo XML da nota (não PDF ou foto).</div>');
-          return;
-        }
-        return lerArquivo(f).then(function(xml){
-          return postJson({action:'addNota', code:getCodigo(), xml:xml});
-        }).then(function(r){
-          if(r.erro === 'codigo_invalido'){ linhas.push('<div class="res-line"><span class="bad">Código de acesso incorreto</span></div>'); return; }
-          if(r.ok){
-            linhas.push('<div class="res-line"><span class="ok">NF ' + escapeHtml(r.nf) + '</span> — ' + r.itens + ' itens, ' + escapeHtml(brl(r.total)) + '<br>' +
-              (r.cliente_encontrado ? 'Cliente encontrado: ' + escapeHtml((clienteById(r.id_cliente)||{}).nome_cliente || r.id_cliente)
-                : '<span class="bad">Cliente NÃO encontrado</span> (' + escapeHtml(r.nome_dest || '') + '). Confira o CNPJ na aba Clientes da planilha.') + '</div>');
-          } else {
-            linhas.push('<div class="res-line"><span class="bad">' + escapeHtml(f.name) + '</span><br>' + escapeHtml(r.error || 'Erro ao ler a nota') + '</div>');
-          }
-        }).catch(function(){
-          linhas.push('<div class="res-line"><span class="bad">' + escapeHtml(f.name) + '</span><br>Falha ao enviar — verifique a internet.</div>');
+        if(erro) return;
+        mostrarResultado('<div class="loader" id="relProg">enviando ' + (i+1) + ' de ' + lotes.length + '…</div>');
+        return postJson({action:'addRelatorio', code:getCodigo(), linhas:lote}).then(function(r){
+          if(r.erro === 'codigo_invalido'){ erro = 'Código de acesso incorreto.'; return; }
+          if(!r.ok){ erro = r.error || 'Erro ao gravar.'; return; }
+          tot.recebidas += r.recebidas; tot.gravadas += r.gravadas; tot.repetidas += r.repetidas;
+          (r.sem_cliente || []).forEach(function(s){
+            var o = sem[s.cnpj] || (sem[s.cnpj] = {cnpj:s.cnpj, nome:s.nome, total:0});
+            o.total += s.total;
+          });
         });
       });
     });
     seq.then(function(){
-      state.vendas = null;   // força recarregar as compras com as notas novas
-      body.innerHTML = linhas.join('');
+      state.vendas = null;
+      var html = '';
+      if(erro){
+        html += '<div class="res-line"><span class="bad">Parou no meio: ' + escapeHtml(erro) + '</span><br>Pode importar o mesmo arquivo de novo: o que já entrou não duplica.</div>';
+      }
+      html += '<div class="res-line"><span class="ok">' + tot.gravadas + ' linhas novas gravadas</span><br>' +
+        tot.repetidas + ' já existiam (ignoradas). Total lido: ' + tot.recebidas + '.</div>';
+      var lista = Object.keys(sem).map(function(k){ return sem[k]; }).sort(function(a,b){ return b.total - a.total; });
+      if(lista.length){
+        html += '<div class="res-line"><span class="bad">' + lista.length + ' compradores ainda sem cadastro na lista de clientes</span><br>' +
+          lista.slice(0,8).map(function(s){ return escapeHtml(s.nome) + ' — ' + escapeHtml(brl(s.total)); }).join('<br>') +
+          (lista.length > 8 ? '<br>… e mais ' + (lista.length - 8) + '.' : '') +
+          '<br>As vendas deles ficaram guardadas. Cadastre-os na aba Clientes e importe de novo para ligar.</div>';
+      }
+      html += '<div class="res-line">Feche e puxe a tela para baixo (ou reabra o app) para ver os números novos.</div>';
+      mostrarResultado(html);
+      loadData();
     });
   }
   document.getElementById('btnCloseResult').addEventListener('click', function(){ el.resultOverlay.classList.remove('open'); });

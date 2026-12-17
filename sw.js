@@ -1,6 +1,6 @@
 // Service worker do app WM Representações.
 // Guarda o "esqueleto" do app no aparelho. Os dados (rotas/clientes) vêm sempre da planilha.
-var CACHE = 'wm-rotas-v2';
+var CACHE = 'wm-rotas-v3';
 var ARQUIVOS = ['./','index.html','manifest.json','logo-mark.png','icon-192.png','icon-512.png','apple-touch-icon.png','favicon.png'];
 
 self.addEventListener('install', function(e){
