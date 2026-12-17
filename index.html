@@ -3,234 +3,176 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Rotas — Goedert MG</title>
+<title>WM Representações</title>
+<meta name="theme-color" content="#0B0B0B">
+<meta name="description" content="Rotas e clientes — WM Representações">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WM Rotas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --paper:#F6F5F1;
-    --ink:#14181C;
-    --muted:#6E7178;
-    --line:#DEDCD2;
+    --paper:#F2F2F2;
+    --ink:#0B0B0B;
+    --ink2:#2B2B2B;
+    --muted:#737373;
+    --line:#DADADA;
     --surface:#FFFFFF;
-    --green:#1E5631;
-    --green-ink:#EAF2EC;
-    --amber:#C6811F;
-    --amber-ink:#FBF1E1;
-    --red:#A93A2E;
-    --red-ink:#F8ECE9;
-    --blue:#2C4A7C;
-    --blue-ink:#EBF0F7;
+    --soft:#EAEAEA;
     --radius:14px;
     --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;}
-  body{
-    background:var(--paper);
-    color:var(--ink);
-    font-family:'Inter',system-ui,sans-serif;
-    min-height:100vh;
-    -webkit-font-smoothing:antialiased;
-  }
-  h1,h2,h3,.display{
-    font-family:'Big Shoulders Display',system-ui,sans-serif;
-    font-weight:800;
-    letter-spacing:0.01em;
-    text-transform:uppercase;
-    margin:0;
-  }
+  body{background:var(--paper);color:var(--ink);font-family:'Inter',system-ui,sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3{font-family:'Inter',system-ui,sans-serif;font-weight:800;letter-spacing:-0.02em;margin:0;}
   .mono{font-family:'IBM Plex Mono',monospace;}
   #app{max-width:560px;margin:0 auto;min-height:100vh;background:var(--paper);position:relative;display:flex;flex-direction:column;}
 
-  /* ---------- HEADER ---------- */
-  header.topbar{
-    position:sticky;top:0;z-index:20;
-    background:var(--ink);color:var(--paper);
-    display:flex;align-items:center;gap:12px;
-    padding:16px 18px calc(16px);
-    min-height:64px;
-  }
-  header.topbar .back{
-    background:none;border:0;color:var(--paper);
-    font-size:22px;line-height:1;cursor:pointer;padding:4px 6px 4px 0;
-    font-family:'IBM Plex Mono',monospace;
-  }
+  header.topbar{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;display:flex;align-items:center;gap:12px;padding:14px 18px;padding-top:calc(14px + env(safe-area-inset-top, 0px));min-height:64px;}
+  header.topbar .brand{height:22px;width:auto;flex-shrink:0;display:block;}
+  header.topbar .back{background:none;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:4px 6px 4px 0;font-family:'IBM Plex Mono',monospace;}
   header.topbar .titles{flex:1;min-width:0;}
-  header.topbar .eyebrow{
-    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;
-    color:#B9C4BC;text-transform:uppercase;margin-bottom:2px;
-  }
-  header.topbar h1{font-size:22px;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  header.topbar .gear{
-    background:none;border:1px solid #3A4A42;color:var(--paper);
-    width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:16px;
-    display:flex;align-items:center;justify-content:center;flex-shrink:0;
-  }
+  header.topbar .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;color:#9A9A9A;text-transform:uppercase;margin-bottom:2px;}
+  header.topbar h1{font-size:21px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  header.topbar .gear{background:none;border:1px solid #3A3A3A;color:#fff;width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 
   main{flex:1;padding:16px 16px calc(90px + var(--safe-bottom));}
 
-  /* ---------- EMPTY / ERROR ---------- */
-  .empty{
-    border:1px dashed var(--line);border-radius:var(--radius);
-    padding:32px 20px;text-align:center;color:var(--muted);margin-top:24px;
-  }
+  .empty{border:1px dashed #BDBDBD;border-radius:var(--radius);padding:32px 20px;text-align:center;color:var(--muted);margin-top:24px;}
   .empty h2{font-size:20px;color:var(--ink);margin-bottom:8px;}
   .empty p{font-size:14px;line-height:1.5;margin:0 0 16px;}
-  .btn{
-    display:inline-flex;align-items:center;justify-content:center;gap:8px;
-    background:var(--ink);color:var(--paper);border:0;border-radius:10px;
-    padding:12px 18px;font-weight:600;font-size:14px;cursor:pointer;font-family:'Inter',sans-serif;
-  }
-  .btn.secondary{background:transparent;color:var(--ink);border:1px solid var(--line);}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:#fff;border:0;border-radius:12px;padding:14px 18px;font-weight:600;font-size:15px;cursor:pointer;font-family:'Inter',sans-serif;}
+  .btn.secondary{background:var(--surface);color:var(--ink);border:1px solid var(--line);}
   .btn.block{width:100%;}
+  .btn svg{width:18px;height:18px;flex-shrink:0;}
 
-  /* ---------- MANIFEST CARD (signature element) ---------- */
-  .tag{
-    position:relative;
-    background:var(--surface);
-    border:1px solid var(--line);
-    border-radius:var(--radius);
-    padding:16px 16px 16px 22px;
-    margin-bottom:12px;
-    display:flex;align-items:center;gap:14px;
-    cursor:pointer;
-    background-image: radial-gradient(circle at 0 50%, var(--paper) 6px, transparent 7px);
-  }
-  .tag::before{
-    content:"";
-    position:absolute;left:9px;top:12px;bottom:12px;
-    border-left:2px dashed var(--line);
-  }
-  .tag .stub{
-    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);
-    writing-mode:vertical-rl;text-orientation:mixed;letter-spacing:.08em;
-    flex-shrink:0;
-  }
+  .tag{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;cursor:pointer;}
+  .tag:active{background:var(--soft);}
   .tag .body{flex:1;min-width:0;}
-  .tag .code{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--green);letter-spacing:.06em;margin-bottom:4px;}
-  .tag h3{font-size:21px;color:var(--ink);line-height:1.05;}
+  .tag .code{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:.06em;margin-bottom:4px;}
+  .tag h3{font-size:19px;color:var(--ink);line-height:1.15;}
   .tag .meta{font-size:12.5px;color:var(--muted);margin-top:5px;}
-  .tag .chev{font-size:20px;color:var(--muted);flex-shrink:0;}
-  .badge{
-    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;
-    padding:3px 8px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase;
-    background:var(--green-ink);color:var(--green);margin-right:6px;
-  }
+  .tag .chev{font-size:22px;color:var(--muted);flex-shrink:0;}
 
-  /* ---------- CLIENT ROW ---------- */
-  .client-row{
-    display:flex;align-items:center;gap:12px;
-    background:var(--surface);border:1px solid var(--line);border-radius:12px;
-    padding:13px 14px;margin-bottom:10px;cursor:pointer;
-  }
-  .client-row .order{
-    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:var(--paper);
-    background:var(--ink);width:28px;height:28px;border-radius:8px;
-    display:flex;align-items:center;justify-content:center;flex-shrink:0;
-  }
+  .client-row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px;cursor:pointer;}
+  .client-row:active{background:var(--soft);}
+  .client-row .order{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:#fff;background:var(--ink);width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
   .client-row .info{flex:1;min-width:0;}
-  .client-row .info h3{font-size:17px;text-transform:none;font-weight:700;font-family:'Inter',sans-serif;letter-spacing:0;}
+  .client-row .info h3{font-size:16px;font-weight:700;letter-spacing:-0.01em;}
   .client-row .info p{margin:2px 0 0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;background:var(--muted);}
-  .dot.status-fechada{background:var(--green);}
-  .dot.status-negociacao{background:var(--amber);}
-  .dot.status-sem-interesse{background:var(--red);}
-  .dot.status-retorno{background:var(--blue);}
 
-  /* ---------- CLIENT DETAIL ---------- */
-  .client-card{
-    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
-    padding:18px;margin-bottom:16px;
-  }
-  .client-card h2{font-size:26px;line-height:1.05;margin-bottom:10px;}
-  .client-card .field{display:flex;gap:8px;font-size:13.5px;padding:6px 0;border-top:1px solid var(--line);}
+  /* status em tons de cinza: forma diferente para cada um */
+  .dot{width:20px;height:20px;border-radius:50%;flex-shrink:0;border:1.5px dashed #BDBDBD;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1;}
+  .dot.status-fechada{background:var(--ink);border:1.5px solid var(--ink);color:#fff;}
+  .dot.status-fechada::after{content:"\2713";}
+  .dot.status-negociacao{border:1.5px solid var(--ink);background:linear-gradient(90deg,var(--ink) 50%,#fff 50%);}
+  .dot.status-retorno{border:2px solid var(--ink);background:#fff;}
+  .dot.status-sem-interesse{border:1.5px solid #9A9A9A;background:var(--soft);color:#737373;}
+  .dot.status-sem-interesse::after{content:"\2715";}
+
+  .client-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;}
+  .client-card h2{font-size:24px;line-height:1.1;margin-bottom:10px;}
+  .client-card .field{display:flex;gap:8px;font-size:13.5px;padding:7px 0;border-top:1px solid var(--line);}
   .client-card .field:first-of-type{border-top:none;}
-  .client-card .field .k{color:var(--muted);width:78px;flex-shrink:0;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding-top:1px;}
+  .client-card .field .k{color:var(--muted);width:78px;flex-shrink:0;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;padding-top:1px;}
   .client-card .field .v{flex:1;}
   .client-card .field a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink);}
 
-  .section-label{
-    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;
-    text-transform:uppercase;color:var(--muted);margin:22px 0 10px;
-  }
+  .section-label{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px;}
 
-  .note{
-    position:relative;background:var(--surface);border:1px solid var(--line);
-    border-radius:12px;padding:12px 14px 12px 18px;margin-bottom:10px;
-  }
-  .note::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:2px;background:var(--muted);}
-  .note.status-fechada::before{background:var(--green);}
-  .note.status-negociacao::before{background:var(--amber);}
-  .note.status-sem-interesse::before{background:var(--red);}
-  .note.status-retorno::before{background:var(--blue);}
+  .note{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 18px;margin-bottom:10px;}
+  .note::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:2px;background:#BDBDBD;}
+  .note.status-fechada::before{background:var(--ink);}
+  .note.status-negociacao::before{background:#555;}
+  .note.status-retorno::before{background:#8A8A8A;}
+  .note.status-sem-interesse::before{background:#C8C8C8;}
   .note .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px;}
-  .note .status-label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;}
-  .note.status-fechada .status-label{color:var(--green);}
-  .note.status-negociacao .status-label{color:var(--amber);}
-  .note.status-sem-interesse .status-label{color:var(--red);}
-  .note.status-retorno .status-label{color:var(--blue);}
+  .note .status-label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--ink);}
   .note .date{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);white-space:nowrap;}
   .note p{margin:0;font-size:14px;line-height:1.45;}
   .note .who{font-size:11.5px;color:var(--muted);margin-top:6px;}
 
-  /* ---------- STICKY ADD-BUTTON ---------- */
-  .fab-bar{
-    position:sticky;bottom:0;left:0;right:0;
-    background:linear-gradient(180deg, rgba(246,245,241,0) 0%, var(--paper) 35%);
-    padding:18px 16px calc(16px + var(--safe-bottom));
-  }
+  .fab-bar{position:sticky;bottom:0;left:0;right:0;background:linear-gradient(180deg, rgba(242,242,242,0) 0%, var(--paper) 35%);padding:18px 16px calc(16px + var(--safe-bottom));}
 
-  /* ---------- SHEET (bottom modal) ---------- */
-  .overlay{
-    position:fixed;inset:0;background:rgba(20,24,28,.45);z-index:40;
-    display:none;align-items:flex-end;justify-content:center;
-  }
+  .overlay{position:fixed;inset:0;background:rgba(11,11,11,.5);z-index:40;display:none;align-items:flex-end;justify-content:center;}
   .overlay.open{display:flex;}
-  .sheet{
-    background:var(--paper);width:100%;max-width:560px;
-    border-radius:20px 20px 0 0;padding:20px 18px calc(20px + var(--safe-bottom));
-    max-height:88vh;overflow-y:auto;
-  }
+  .sheet{background:var(--paper);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + var(--safe-bottom));max-height:88vh;overflow-y:auto;}
   .sheet h2{font-size:22px;margin-bottom:14px;}
   .sheet label{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 0 6px;font-family:'IBM Plex Mono',monospace;}
   .status-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-  .status-opt{
-    border:1.5px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center;
-    font-size:13px;font-weight:600;cursor:pointer;background:var(--surface);
-  }
-  .status-opt.sel-fechada{border-color:var(--green);background:var(--green-ink);color:var(--green);}
-  .status-opt.sel-negociacao{border-color:var(--amber);background:var(--amber-ink);color:var(--amber);}
-  .status-opt.sel-sem-interesse{border-color:var(--red);background:var(--red-ink);color:var(--red);}
-  .status-opt.sel-retorno{border-color:var(--blue);background:var(--blue-ink);color:var(--blue);}
-  textarea, input[type=text]{
-    width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;
-    font-family:'Inter',sans-serif;font-size:15px;background:var(--surface);color:var(--ink);
-    resize:vertical;
-  }
+  .status-opt{border:1.5px solid var(--line);border-radius:10px;padding:12px 8px;text-align:center;font-size:13px;font-weight:600;cursor:pointer;background:var(--surface);}
+  .status-opt[class*="sel-"]{border-color:var(--ink);background:var(--ink);color:#fff;}
+  textarea, input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-family:'Inter',sans-serif;font-size:16px;background:var(--surface);color:var(--ink);resize:vertical;}
   textarea{min-height:90px;}
   .sheet-actions{display:flex;gap:10px;margin-top:20px;}
   .sheet-actions .btn{flex:1;}
 
-  .toast{
-    position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
-    background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:10px;
-    font-size:13.5px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;
-  }
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:13.5px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;}
   .toast.show{opacity:1;}
-
   .loader{display:flex;justify-content:center;padding:60px 0;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:13px;}
+  ::selection{background:#D6D6D6;}
 
-  ::selection{background:var(--green-ink);}
+  /* ---------- abas, chips, relatórios ---------- */
+  .seg{display:flex;background:#E4E4E4;border-radius:12px;padding:4px;gap:4px;margin-bottom:14px;}
+  .seg button{flex:1;border:0;background:transparent;padding:10px 6px;border-radius:9px;font-family:'Inter',sans-serif;font-weight:600;font-size:14px;color:#555;cursor:pointer;}
+  .seg button.on{background:var(--ink);color:#fff;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink);font-family:'Inter',sans-serif;}
+  .chip.sel{background:var(--ink);border-color:var(--ink);color:#fff;}
+  .actions-row{display:flex;gap:10px;margin-bottom:12px;}
+  .actions-row .btn{flex:1;text-decoration:none;}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;}
+  .stat .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+  .stat .v{font-size:19px;font-weight:800;letter-spacing:-0.02em;margin-top:4px;}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;}
+  .prow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;}
+  .prow:first-child{border-top:0;}
+  .prow .n{font-weight:600;flex:1;min-width:0;}
+  .prow .m{color:var(--muted);font-size:12px;white-space:nowrap;text-align:right;}
+  .bars{display:flex;align-items:flex-end;gap:5px;height:90px;margin-top:6px;}
+  .bars .b{flex:1;background:#CFCFCF;border-radius:4px 4px 0 0;min-height:3px;}
+  .bars .b.top{background:var(--ink);}
+  .bars-l{display:flex;gap:5px;margin-top:5px;}
+  .bars-l span{flex:1;text-align:center;font-size:9.5px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+  .sug{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px;}
+  .sug h4{margin:0 0 6px;font-size:15px;font-weight:700;letter-spacing:-0.01em;}
+  .sug .why{font-size:12.5px;color:#444;line-height:1.4;margin-top:3px;}
+  .tagpill{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--ink);color:#fff;margin-right:6px;}
+  .tagpill.l{background:var(--soft);color:#444;}
+  .pill-count{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:#fff;color:var(--ink);font-size:11px;font-weight:800;margin-left:5px;line-height:18px;}
+  .seg button:not(.on) .pill-count{background:var(--ink);color:#fff;}
+  .hrow{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;}
+  .hrow:active{background:var(--soft);}
+  .hrow .info{flex:1;min-width:0;}
+  .hrow .info h3{font-size:15.5px;font-weight:700;letter-spacing:-0.01em;}
+  .hrow .info p{margin:2px 0 0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .hrow .when{font-size:11.5px;font-weight:700;white-space:nowrap;}
+  .hrow .when.late{color:var(--ink);text-decoration:underline;}
+  .hrow .when.soft{color:var(--muted);font-weight:600;}
+  .quick{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+  .quick button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
+  input[type=date]{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-family:'Inter',sans-serif;font-size:16px;background:var(--surface);color:var(--ink);}
+  .more{width:100%;margin:4px 0 10px;}
+  .res-line{padding:9px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.4;}
+  .res-line:first-of-type{border-top:0;}
+  .ok{font-weight:700;} .bad{font-weight:700;text-decoration:underline;}
 </style>
 </head>
 <body>
 <div id="app">
 
   <header class="topbar">
+    <img class="brand" id="brand" src="logo-mark.png" alt="WM">
     <button class="back" id="btnBack" style="display:none;" aria-label="Voltar">←</button>
     <div class="titles">
-      <div class="eyebrow" id="eyebrow">Goedert MG</div>
+      <div class="eyebrow" id="eyebrow">WM Representações</div>
       <h1 id="pageTitle">Minhas rotas</h1>
     </div>
     <button class="gear" id="btnSettings" aria-label="Configurações">⚙</button>
@@ -275,31 +217,93 @@
   </div>
 </div>
 
+<div class="overlay" id="contatoOverlay">
+  <div class="sheet">
+    <h2>Novo contato</h2>
+    <label>O que foi feito (pode marcar mais de um)</label>
+    <div class="chips" id="chAcao">
+      <button class="chip" data-v="Catálogo enviado">Catálogo enviado</button>
+      <button class="chip" data-v="Ofereci produtos">Ofereci produtos</button>
+      <button class="chip" data-v="Proposta/orçamento">Proposta/orçamento</button>
+      <button class="chip" data-v="Pós-venda/SAC">Pós-venda/SAC</button>
+    </div>
+    <label>Canal</label>
+    <div class="chips" id="chCanal">
+      <button class="chip" data-v="WhatsApp">WhatsApp</button>
+      <button class="chip" data-v="Ligação">Ligação</button>
+      <button class="chip" data-v="E-mail">E-mail</button>
+    </div>
+    <label>Produtos oferecidos</label>
+    <input type="text" id="ctProdutos" placeholder="Ex.: luva nitrílica, dispensador de papel">
+    <label>Resultado</label>
+    <div class="chips" id="chRes">
+      <button class="chip" data-v="Respondeu">Respondeu</button>
+      <button class="chip" data-v="Não atendeu">Não atendeu</button>
+      <button class="chip" data-v="Pediu orçamento">Pediu orçamento</button>
+      <button class="chip" data-v="Fechou venda">Fechou venda</button>
+      <button class="chip" data-v="Sem interesse">Sem interesse</button>
+    </div>
+    <label>Próximo contato</label>
+    <input type="date" id="ctProx">
+    <div class="quick" id="quickDias">
+      <button data-d="3">+3 dias</button><button data-d="7">+7 dias</button><button data-d="15">+15 dias</button><button data-d="30">+30 dias</button><button data-d="0">Sem data</button>
+    </div>
+    <label>Observação</label>
+    <textarea id="ctObs" placeholder="O que foi conversado?"></textarea>
+    <div class="sheet-actions">
+      <button class="btn secondary block" id="btnCancelCt">Cancelar</button>
+      <button class="btn block" id="btnSaveCt">Salvar contato</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ofertaOverlay">
+  <div class="sheet">
+    <h2>O que oferecer</h2>
+    <div id="ofertaBody"></div>
+    <div class="sheet-actions"><button class="btn block" id="btnCloseOferta">Fechar</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="resultOverlay">
+  <div class="sheet">
+    <h2>Notas fiscais</h2>
+    <div id="resultBody"></div>
+    <div class="sheet-actions"><button class="btn block" id="btnCloseResult">Fechar</button></div>
+  </div>
+</div>
+
+<input type="file" id="nfFile" accept=".xml,text/xml,application/xml" multiple style="display:none">
+
 <div class="toast" id="toast"></div>
 
 <script>
 (function(){
   "use strict";
 
-  // URL fixa do Apps Script — a mesma para todos os vendedores.
-  // Se um dia você reimplantar o Apps Script e a URL mudar, atualize aqui
-  // e suba o arquivo de novo no GitHub.
+  // URL fixa do Apps Script. Se um dia a URL mudar, atualize aqui e suba o arquivo de novo no GitHub.
   var API_URL = 'https://script.google.com/macros/s/AKfycbyL3LG-23h26SB3yLcHRTmCuc6mkd7Wumaf_RJSuPmx2oY2RcNoDwYCFxOWDtSW6Kt9rw/exec';
 
-  var STORAGE = {
-    vendedor: 'goedert_vendedor',
-    codigo: 'goedert_codigo_acesso',
-    cache: 'goedert_cache'
-  };
+  // Regras da tela "Hoje": depois de quantos dias sem contato o cliente aparece como "parado".
+  var DIAS_PARADO_ATIVO = 30;
+  var DIAS_PARADO_OUTROS = 60;
+  var POR_PAGINA = 25;
+
+  var ICON_NAV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>';
+  var ICON_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>';
+
+  var STORAGE = { vendedor: 'goedert_vendedor', codigo: 'goedert_codigo_acesso', cache: 'goedert_cache' };
+  var MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
   var state = {
-    view: 'rotas',        // rotas | clientes | cliente
-    rotas: [],
-    clientes: [],
-    anotacoes: [],
-    currentRota: null,
-    currentCliente: null,
-    selectedStatus: null
+    view: 'rotas',          // rotas | hoje | clientes | cliente
+    tab: 'rua',             // rua | escritorio | compras (dentro de cliente)
+    from: 'clientes',       // de onde o cliente foi aberto: clientes | hoje
+    rotas: [], clientes: [], anotacoes: [], contatos: [],
+    vendas: null, vendasErro: false,
+    currentRota: null, currentCliente: null,
+    selectedStatus: null,
+    paradosMostrar: POR_PAGINA
   };
 
   var el = {
@@ -307,9 +311,13 @@
     pageTitle: document.getElementById('pageTitle'),
     eyebrow: document.getElementById('eyebrow'),
     back: document.getElementById('btnBack'),
+    brand: document.getElementById('brand'),
     settingsBtn: document.getElementById('btnSettings'),
     noteOverlay: document.getElementById('noteOverlay'),
     settingsOverlay: document.getElementById('settingsOverlay'),
+    contatoOverlay: document.getElementById('contatoOverlay'),
+    ofertaOverlay: document.getElementById('ofertaOverlay'),
+    resultOverlay: document.getElementById('resultOverlay'),
     toast: document.getElementById('toast')
   };
 
@@ -319,30 +327,24 @@
   function showToast(msg){
     el.toast.textContent = msg;
     el.toast.classList.add('show');
-    setTimeout(function(){ el.toast.classList.remove('show'); }, 2400);
+    setTimeout(function(){ el.toast.classList.remove('show'); }, 2600);
   }
+
+  // ---------- util ----------
+  function escapeHtml(str){
+    if(str === undefined || str === null) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function escapeAttr(str){ return escapeHtml(str); }
 
   function statusClass(s){
     if(!s) return '';
     return 'status-' + String(s).toLowerCase().replace(/[^a-z]+/g,'-').replace(/^-|-$/g,'');
   }
   function statusLabel(s){
-    var map = {
-      'fechada':'Venda fechada',
-      'negociacao':'Em negociação',
-      'retorno':'Vai retornar',
-      'sem-interesse':'Sem interesse'
-    };
+    var map = {'fechada':'Venda fechada','negociacao':'Em negociação','retorno':'Vai retornar','sem-interesse':'Sem interesse'};
     return map[statusClass(s).replace('status-','')] || (s || 'Sem registro');
   }
-
-  function lastAnotacaoFor(clienteId){
-    var list = state.anotacoes.filter(function(a){ return String(a.id_cliente) === String(clienteId); });
-    if(!list.length) return null;
-    list.sort(function(a,b){ return new Date(b.data) - new Date(a.data); });
-    return list[0];
-  }
-
   function formatDate(d){
     try{
       var dt = new Date(d);
@@ -351,34 +353,84 @@
              dt.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
     }catch(e){ return d; }
   }
+  function formatDay(d){
+    var dt = (d instanceof Date) ? d : new Date(d);
+    if(isNaN(dt.getTime())) return '';
+    return dt.toLocaleDateString('pt-BR', {day:'2-digit', month:'short', year:'numeric'});
+  }
+  function brl(n){
+    return (Number(n)||0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+  }
+  function num(n){ return (Number(n)||0).toLocaleString('pt-BR', {maximumFractionDigits:2}); }
 
-  // ---------------- DATA LOADING ----------------
+  function startOfDay(d){ var x = new Date(d); x.setHours(0,0,0,0); return x; }
+  function today(){ return startOfDay(new Date()); }
+  function diasEntre(a, b){ return Math.floor((startOfDay(a) - startOfDay(b)) / 86400000); }
+  function ymd(d){
+    var x = new Date(d);
+    return x.getFullYear() + '-' + ('0'+(x.getMonth()+1)).slice(-2) + '-' + ('0'+x.getDate()).slice(-2);
+  }
+  // "aaaa-mm-dd" (ou data ISO da planilha) -> Date local à meia-noite
+  function parseDia(v){
+    if(!v) return null;
+    var m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(!m) return null;
+    return new Date(Number(m[1]), Number(m[2])-1, Number(m[3]));
+  }
+
+  function limparTelefone(t){
+    if(!t) return '';
+    var p = String(t).split(/[;\/,]| e /)[0];
+    p = p.replace(/\.0+$/, '').replace(/\D/g, '');
+    return p;
+  }
+  function telParaWhats(t){
+    var d = limparTelefone(t);
+    if(d.length === 10 || d.length === 11) return '55' + d;
+    if(d.length === 12 || d.length === 13) return d;
+    return '';
+  }
+
+  function rotaById(id){
+    return state.rotas.find(function(r){ return String(r.id_rota) === String(id); });
+  }
+  function clienteById(id){
+    return state.clientes.find(function(c){ return String(c.id_cliente) === String(id); });
+  }
+  function anotacoesDe(id){
+    return state.anotacoes.filter(function(a){ return String(a.id_cliente) === String(id); })
+      .sort(function(a,b){ return new Date(b.data) - new Date(a.data); });
+  }
+  function contatosDe(id){
+    return state.contatos.filter(function(c){ return String(c.id_cliente) === String(id); })
+      .sort(function(a,b){ return new Date(b.data) - new Date(a.data); });
+  }
+  function lastAnotacaoFor(id){ var l = anotacoesDe(id); return l.length ? l[0] : null; }
+
+  // ---------- carregar dados ----------
+  function aplicarDados(data){
+    state.rotas = data.rotas || [];
+    state.clientes = data.clientes || [];
+    state.anotacoes = data.anotacoes || [];
+    state.contatos = data.contatos || [];
+  }
+
   function loadData(){
-    if(!getVendedor() || !getCodigo()){
-      renderNoConfig();
-      return;
-    }
-    el.content.innerHTML = '<div class="loader">carregando rotas…</div>';
+    if(!getVendedor() || !getCodigo()){ renderNoConfig(); return; }
+    el.content.innerHTML = '<div class="loader">carregando…</div>';
     fetch(API_URL + '?code=' + encodeURIComponent(getCodigo()))
       .then(function(r){ return r.json(); })
       .then(function(data){
-        if(data.erro === 'codigo_invalido'){
-          renderCodeError();
-          return;
-        }
-        state.rotas = data.rotas || [];
-        state.clientes = data.clientes || [];
-        state.anotacoes = data.anotacoes || [];
-        localStorage.setItem(STORAGE.cache, JSON.stringify(data));
+        if(data.erro === 'codigo_invalido'){ renderCodeError(); return; }
+        aplicarDados(data);
+        try{ localStorage.setItem(STORAGE.cache, JSON.stringify(data)); }catch(e){}
         renderCurrentView();
       })
-      .catch(function(err){
-        var cached = localStorage.getItem(STORAGE.cache);
+      .catch(function(){
+        var cached = null;
+        try{ cached = localStorage.getItem(STORAGE.cache); }catch(e){}
         if(cached){
-          var data = JSON.parse(cached);
-          state.rotas = data.rotas || [];
-          state.clientes = data.clientes || [];
-          state.anotacoes = data.anotacoes || [];
+          aplicarDados(JSON.parse(cached));
           renderCurrentView();
           showToast('Sem conexão — mostrando dados salvos');
         } else {
@@ -387,61 +439,97 @@
       });
   }
 
+  // vendas: pesado, carrega só quando precisa
+  function loadVendas(cb){
+    if(state.vendas){ cb(); return; }
+    state.vendasErro = false;
+    fetch(API_URL + '?code=' + encodeURIComponent(getCodigo()) + '&parte=vendas')
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        if(data.erro){ state.vendasErro = true; state.vendas = []; }
+        else state.vendas = data.vendas || [];
+        cb();
+      })
+      .catch(function(){ state.vendasErro = true; state.vendas = null; cb(); });
+  }
+
   function renderNoConfig(){
     el.pageTitle.textContent = 'Configuração pendente';
     el.content.innerHTML =
-      '<div class="empty">' +
-        '<h2>Ainda não configurado</h2>' +
-        '<p>Toque na engrenagem no topo e informe seu nome e o código de acesso fornecido pela empresa.</p>' +
-        '<button class="btn" id="btnOpenCfgEmpty">Abrir configurações</button>' +
-      '</div>';
+      '<div class="empty"><h2>Ainda não configurado</h2>' +
+      '<p>Toque na engrenagem no topo e informe seu nome e o código de acesso fornecido pela empresa.</p>' +
+      '<button class="btn" id="btnOpenCfgEmpty">Abrir configurações</button></div>';
     document.getElementById('btnOpenCfgEmpty').onclick = openSettings;
   }
-
   function renderCodeError(){
     el.pageTitle.textContent = 'Código incorreto';
     el.content.innerHTML =
-      '<div class="empty">' +
-        '<h2>Código de acesso incorreto</h2>' +
-        '<p>Confira o código com a empresa e tente de novo.</p>' +
-        '<button class="btn" id="btnOpenCfgWrong">Corrigir código</button>' +
-      '</div>';
+      '<div class="empty"><h2>Código de acesso incorreto</h2>' +
+      '<p>Confira o código com a empresa e tente de novo.</p>' +
+      '<button class="btn" id="btnOpenCfgWrong">Corrigir código</button></div>';
     document.getElementById('btnOpenCfgWrong').onclick = openSettings;
   }
-
   function renderLoadError(){
     el.content.innerHTML =
-      '<div class="empty">' +
-        '<h2>Não foi possível carregar</h2>' +
-        '<p>Confira sua internet ou a URL configurada nas configurações e tente novamente.</p>' +
-        '<button class="btn" id="btnRetry">Tentar de novo</button>' +
-      '</div>';
+      '<div class="empty"><h2>Não foi possível carregar</h2>' +
+      '<p>Confira sua internet e tente novamente.</p>' +
+      '<button class="btn" id="btnRetry">Tentar de novo</button></div>';
     document.getElementById('btnRetry').onclick = loadData;
   }
 
-  // ---------------- VIEWS ----------------
+  // ---------- navegação ----------
   function renderCurrentView(){
     if(state.view === 'rotas') renderRotas();
+    else if(state.view === 'hoje') renderHoje();
     else if(state.view === 'clientes') renderClientes();
-    else if(state.view === 'cliente') renderClienteDetail();
+    else if(state.view === 'cliente') renderCliente();
   }
 
+  el.back.addEventListener('click', function(){
+    if(state.view === 'cliente'){
+      if(state.from === 'hoje'){ state.view = 'hoje'; renderHoje(); }
+      else { state.view = 'clientes'; renderClientes(); }
+    }
+    else if(state.view === 'clientes'){ state.view = 'rotas'; renderRotas(); }
+  });
+
+  function contarRetornosVencidos(){
+    return listaRetornos().length;
+  }
+
+  function topNav(ativo){
+    var n = contarRetornosVencidos();
+    return '<div class="seg" id="topSeg">' +
+      '<button data-go="rotas" class="' + (ativo==='rotas'?'on':'') + '">Rotas</button>' +
+      '<button data-go="hoje" class="' + (ativo==='hoje'?'on':'') + '">Hoje' + (n ? '<span class="pill-count">' + n + '</span>' : '') + '</button>' +
+      '</div>';
+  }
+  function bindTopNav(){
+    Array.prototype.forEach.call(document.querySelectorAll('#topSeg button'), function(b){
+      b.addEventListener('click', function(){
+        state.view = b.getAttribute('data-go');
+        renderCurrentView();
+      });
+    });
+  }
+
+  // ---------- ROTAS ----------
   function renderRotas(){
     el.back.style.display = 'none';
-    el.eyebrow.textContent = getVendedor() ? ('Olá, ' + getVendedor()) : 'Goedert MG';
+    el.brand.style.display = 'block';
+    el.eyebrow.textContent = getVendedor() ? ('Olá, ' + getVendedor()) : 'WM Representações';
     el.pageTitle.textContent = 'Minhas rotas';
 
+    var html = topNav('rotas');
     if(!state.rotas.length){
-      el.content.innerHTML = '<div class="empty"><h2>Nenhuma rota ainda</h2><p>Assim que uma rota for cadastrada na planilha, ela aparece aqui.</p></div>';
+      el.content.innerHTML = html + '<div class="empty"><h2>Nenhuma rota ainda</h2><p>Assim que uma rota for cadastrada na planilha, ela aparece aqui.</p></div>';
+      bindTopNav();
       return;
     }
-
-    var html = '';
     state.rotas.forEach(function(r){
       var count = state.clientes.filter(function(c){ return String(c.id_rota) === String(r.id_rota); }).length;
       html +=
         '<div class="tag" data-rota="' + escapeAttr(r.id_rota) + '">' +
-          '<div class="stub">ROTA</div>' +
           '<div class="body">' +
             '<div class="code">' + escapeHtml(r.id_rota) + '</div>' +
             '<h3>' + escapeHtml(r.nome_rota || 'Sem nome') + '</h3>' +
@@ -451,22 +539,21 @@
         '</div>';
     });
     el.content.innerHTML = html;
-
+    bindTopNav();
     Array.prototype.forEach.call(document.querySelectorAll('[data-rota]'), function(node){
-      node.addEventListener('click', function(){
-        openRota(node.getAttribute('data-rota'));
-      });
+      node.addEventListener('click', function(){ openRota(node.getAttribute('data-rota')); });
     });
   }
 
   function openRota(id){
-    state.currentRota = state.rotas.find(function(r){ return String(r.id_rota) === String(id); });
+    state.currentRota = rotaById(id);
     state.view = 'clientes';
     renderClientes();
   }
 
   function renderClientes(){
     el.back.style.display = 'inline-block';
+    el.brand.style.display = 'none';
     var rota = state.currentRota;
     el.eyebrow.textContent = rota.id_rota;
     el.pageTitle.textContent = rota.nome_rota || 'Rota';
@@ -481,106 +568,480 @@
     }
 
     var html = '<div class="section-label">' + list.length + (list.length===1?' parada':' paradas') + ' nesta rota</div>';
-
     if(rota.link_mapa){
-      html += '<a class="btn secondary block" style="margin-bottom:14px;text-decoration:none;" target="_blank" rel="noopener" href="' + escapeAttr(rota.link_mapa) + '">🗺️ Ver mapa completo da rota</a>';
+      html += '<a class="btn secondary block" style="margin-bottom:14px;text-decoration:none;" target="_blank" rel="noopener" href="' + escapeAttr(rota.link_mapa) + '">Ver mapa completo da rota</a>';
     }
-
     list.forEach(function(c, i){
       var last = lastAnotacaoFor(c.id_cliente);
       var sClass = last ? statusClass(last.status_venda) : '';
       html +=
         '<div class="client-row" data-cliente="' + escapeAttr(c.id_cliente) + '">' +
           '<div class="order">' + (i+1) + '</div>' +
-          '<div class="info">' +
-            '<h3>' + escapeHtml(c.nome_cliente || 'Sem nome') + '</h3>' +
-            '<p>' + escapeHtml(c.endereco || c.contato || '') + '</p>' +
-          '</div>' +
+          '<div class="info"><h3>' + escapeHtml(c.nome_cliente || 'Sem nome') + '</h3>' +
+          '<p>' + escapeHtml(c.endereco || c.contato || '') + '</p></div>' +
           '<div class="dot ' + sClass + '"></div>' +
         '</div>';
     });
     el.content.innerHTML = html;
-
     Array.prototype.forEach.call(document.querySelectorAll('[data-cliente]'), function(node){
-      node.addEventListener('click', function(){
-        openCliente(node.getAttribute('data-cliente'));
-      });
+      node.addEventListener('click', function(){ openCliente(node.getAttribute('data-cliente'), 'rua', 'clientes'); });
     });
   }
 
-  function openCliente(id){
-    state.currentCliente = state.clientes.find(function(c){ return String(c.id_cliente) === String(id); });
+  function openCliente(id, tab, from){
+    state.currentCliente = clienteById(id);
+    if(!state.currentCliente) return;
+    if(from === 'hoje') state.currentRota = rotaById(state.currentCliente.id_rota) || state.currentRota;
+    state.from = from || 'clientes';
+    state.tab = tab || 'rua';
     state.view = 'cliente';
-    renderClienteDetail();
+    renderCliente();
   }
 
-  function renderClienteDetail(){
-    el.back.style.display = 'inline-block';
-    var c = state.currentCliente;
-    el.eyebrow.textContent = state.currentRota ? state.currentRota.nome_rota : '';
-    el.pageTitle.textContent = c.nome_cliente || 'Cliente';
+  // ---------- HOJE ----------
+  function prioridadeSeg(c){
+    var s = String(c.status_segmentacao || '').toLowerCase();
+    if(s.indexOf('ativo') === 0) return 0;
+    if(s.indexOf('risco') === 0) return 1;
+    if(s.indexOf('esquecido') === 0) return 2;
+    return 3;
+  }
+  function ultimoToque(id){
+    var datas = [];
+    var ct = contatosDe(id)[0]; if(ct) datas.push(new Date(ct.data));
+    var an = lastAnotacaoFor(id); if(an) datas.push(new Date(an.data));
+    datas = datas.filter(function(d){ return !isNaN(d.getTime()); });
+    if(!datas.length) return null;
+    return new Date(Math.max.apply(null, datas));
+  }
+  // próximo contato marcado = o do contato mais recente
+  function proximoMarcado(id){
+    var ct = contatosDe(id)[0];
+    if(!ct) return null;
+    return parseDia(ct.proximo_contato);
+  }
 
-    var notas = state.anotacoes
-      .filter(function(a){ return String(a.id_cliente) === String(c.id_cliente); })
-      .sort(function(a,b){ return new Date(b.data) - new Date(a.data); });
+  function listaRetornos(){
+    var hoje = today();
+    var out = [];
+    state.clientes.forEach(function(c){
+      var p = proximoMarcado(c.id_cliente);
+      if(p && p <= hoje) out.push({c:c, dias: diasEntre(hoje, p), data:p});
+    });
+    out.sort(function(a,b){ return b.dias - a.dias; });
+    return out;
+  }
+  function listaParados(){
+    var hoje = today();
+    var out = [];
+    state.clientes.forEach(function(c){
+      var p = proximoMarcado(c.id_cliente);
+      if(p) return;                        // tem retorno marcado (futuro ou vencido, tratado em outra lista)
+      var ult = ultimoToque(c.id_cliente);
+      var limite = prioridadeSeg(c) === 0 ? DIAS_PARADO_ATIVO : DIAS_PARADO_OUTROS;
+      var dias = ult ? diasEntre(hoje, ult) : null;
+      if(dias === null || dias >= limite){
+        out.push({c:c, dias:dias, prio: prioridadeSeg(c), ult: parseDia(c.ultima_compra)});
+      }
+    });
+    out.sort(function(a,b){
+      if(a.prio !== b.prio) return a.prio - b.prio;
+      var ua = a.ult ? a.ult.getTime() : 0, ub = b.ult ? b.ult.getTime() : 0;
+      if(ua !== ub) return ub - ua;
+      return String(a.c.nome_cliente).localeCompare(String(b.c.nome_cliente));
+    });
+    return out;
+  }
 
-    var html = '<div class="client-card">' +
-      '<h2>' + escapeHtml(c.nome_cliente || 'Sem nome') + '</h2>';
-    if(c.endereco) html += fieldRow('Endereço', escapeHtml(c.endereco));
-    if(c.contato) html += fieldRow('Contato', escapeHtml(c.contato));
-    if(c.telefone) html += fieldRow('Telefone', '<a href="tel:' + escapeAttr(c.telefone) + '">' + escapeHtml(c.telefone) + '</a>');
-    html += '</div>';
+  function renderHoje(){
+    el.back.style.display = 'none';
+    el.brand.style.display = 'block';
+    el.eyebrow.textContent = getVendedor() ? ('Olá, ' + getVendedor()) : 'WM Representações';
+    el.pageTitle.textContent = 'Hoje';
 
-    if(c.endereco){
-      var mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(c.endereco) + '&travelmode=driving';
-      html += '<a class="btn block" style="margin-bottom:16px;text-decoration:none;" target="_blank" rel="noopener" href="' + mapsUrl + '">📍 Abrir no Google Maps</a>';
-    }
+    var retornos = listaRetornos();
+    var parados = listaParados();
 
-    html += '<div class="section-label">Histórico de anotações</div>';
-    if(!notas.length){
-      html += '<div class="empty" style="margin-top:0;"><p>Nenhuma anotação ainda. Registre a primeira visita com o botão abaixo.</p></div>';
+    var html = topNav('hoje');
+    html += '<button class="btn secondary block" id="btnNF" style="margin-bottom:6px;">' + ICON_UP + ' Enviar nota fiscal (XML)</button>';
+
+    html += '<div class="section-label">Retornos para hoje · ' + retornos.length + '</div>';
+    if(!retornos.length){
+      html += '<div class="empty" style="margin-top:0;padding:18px;"><p style="margin:0;">Nenhum retorno marcado para hoje ou atrasado.</p></div>';
     } else {
-      notas.forEach(function(n){
-        var sClass = statusClass(n.status_venda);
-        html +=
-          '<div class="note ' + sClass + '">' +
-            '<div class="head">' +
-              '<span class="status-label">' + escapeHtml(statusLabel(n.status_venda)) + '</span>' +
-              '<span class="date mono">' + escapeHtml(formatDate(n.data)) + '</span>' +
-            '</div>' +
-            '<p>' + escapeHtml(n.observacao || '') + '</p>' +
-            (n.vendedor ? '<div class="who">' + escapeHtml(n.vendedor) + '</div>' : '') +
-          '</div>';
+      retornos.forEach(function(r){
+        var rota = rotaById(r.c.id_rota);
+        var when = r.dias === 0 ? 'Hoje' : (r.dias + (r.dias===1?' dia':' dias') + ' atrasado');
+        html += hrow(r.c, (rota ? rota.nome_rota : ''), when, 'late');
       });
     }
 
-    html += '<div class="fab-bar"><button class="btn block" id="btnNewNote">+ Nova anotação</button></div>';
-
+    html += '<div class="section-label">Clientes parados · ' + parados.length + '</div>';
+    if(!parados.length){
+      html += '<div class="empty" style="margin-top:0;padding:18px;"><p style="margin:0;">Ninguém parado. Boa!</p></div>';
+    } else {
+      parados.slice(0, state.paradosMostrar).forEach(function(r){
+        var rota = rotaById(r.c.id_rota);
+        var sub = [r.c.status_segmentacao, rota ? rota.nome_rota : ''].filter(Boolean).join(' · ');
+        var when = r.dias === null ? 'Nunca contatado' : ('há ' + r.dias + ' dias');
+        html += hrow(r.c, sub, when, 'soft');
+      });
+      if(parados.length > state.paradosMostrar){
+        html += '<button class="btn secondary more" id="btnMais">Mostrar mais (' + (parados.length - state.paradosMostrar) + ')</button>';
+      }
+    }
     el.content.innerHTML = html;
-    document.getElementById('btnNewNote').onclick = openNoteSheet;
+    bindTopNav();
+
+    document.getElementById('btnNF').onclick = function(){ document.getElementById('nfFile').click(); };
+    var mais = document.getElementById('btnMais');
+    if(mais) mais.onclick = function(){ state.paradosMostrar += POR_PAGINA; renderHoje(); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-hcli]'), function(node){
+      node.addEventListener('click', function(){ openCliente(node.getAttribute('data-hcli'), 'escritorio', 'hoje'); });
+    });
+  }
+  function hrow(c, sub, when, cls){
+    return '<div class="hrow" data-hcli="' + escapeAttr(c.id_cliente) + '">' +
+      '<div class="info"><h3>' + escapeHtml(c.nome_cliente || 'Sem nome') + '</h3><p>' + escapeHtml(sub) + '</p></div>' +
+      '<div class="when ' + cls + '">' + escapeHtml(when) + '</div></div>';
+  }
+
+  // ---------- CLIENTE (abas Rua / Escritório / Compras) ----------
+  function renderCliente(){
+    el.back.style.display = 'inline-block';
+    el.brand.style.display = 'none';
+    var c = state.currentCliente;
+    var rota = rotaById(c.id_rota) || state.currentRota;
+    el.eyebrow.textContent = rota ? rota.nome_rota : '';
+    el.pageTitle.textContent = c.nome_cliente || 'Cliente';
+
+    var html = '<div class="seg" id="cliSeg">' +
+      '<button data-t="rua" class="' + (state.tab==='rua'?'on':'') + '">Rua</button>' +
+      '<button data-t="escritorio" class="' + (state.tab==='escritorio'?'on':'') + '">Escritório</button>' +
+      '<button data-t="compras" class="' + (state.tab==='compras'?'on':'') + '">Compras</button></div>';
+
+    el.content.innerHTML = html + '<div id="tabBody"></div>';
+    Array.prototype.forEach.call(document.querySelectorAll('#cliSeg button'), function(b){
+      b.addEventListener('click', function(){ state.tab = b.getAttribute('data-t'); renderCliente(); });
+    });
+
+    if(state.tab === 'rua') renderTabRua(c);
+    else if(state.tab === 'escritorio') renderTabEscritorio(c);
+    else renderTabCompras(c);
   }
 
   function fieldRow(k, v){
     return '<div class="field"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
   }
 
-  // ---------------- NAVIGATION ----------------
-  el.back.addEventListener('click', function(){
-    if(state.view === 'cliente'){ state.view = 'clientes'; renderClientes(); }
-    else if(state.view === 'clientes'){ state.view = 'rotas'; renderRotas(); }
-  });
+  function cardCliente(c, extras){
+    var h = '<div class="client-card"><h2>' + escapeHtml(c.nome_cliente || 'Sem nome') + '</h2>';
+    if(c.nome_fantasia && c.nome_fantasia !== c.nome_cliente) h += fieldRow('Fantasia', escapeHtml(c.nome_fantasia));
+    if(c.endereco) h += fieldRow('Endereço', escapeHtml(c.endereco));
+    if(c.contato) h += fieldRow('Contato', escapeHtml(c.contato));
+    if(c.telefone){
+      var tel = limparTelefone(c.telefone);
+      h += fieldRow('Telefone', tel ? '<a href="tel:' + escapeAttr(tel) + '">' + escapeHtml(String(c.telefone).replace(/\.0+$/,'')) + '</a>' : escapeHtml(c.telefone));
+    }
+    if(extras){
+      if(c.email) h += fieldRow('E-mail', '<a href="mailto:' + escapeAttr(c.email) + '">' + escapeHtml(c.email) + '</a>');
+      if(c.status_segmentacao) h += fieldRow('Situação', escapeHtml(c.status_segmentacao));
+      if(c.ultima_compra) h += fieldRow('Últ. compra', escapeHtml(String(c.ultima_compra).slice(0,10)));
+    }
+    return h + '</div>';
+  }
 
-  // ---------------- NOTE SHEET ----------------
+  function renderTabRua(c){
+    var notas = anotacoesDe(c.id_cliente);
+    var html = cardCliente(c, false);
+    if(c.endereco){
+      var wazeUrl = 'https://waze.com/ul?q=' + encodeURIComponent(c.endereco) + '&navigate=yes';
+      html += '<a class="btn block" style="margin-bottom:16px;text-decoration:none;" target="_blank" rel="noopener" href="' + wazeUrl + '">' + ICON_NAV + ' Ir com o Waze</a>';
+    }
+    html += '<div class="section-label">Histórico de visitas</div>';
+    if(!notas.length){
+      html += '<div class="empty" style="margin-top:0;"><p>Nenhuma anotação ainda. Registre a primeira visita com o botão abaixo.</p></div>';
+    } else {
+      notas.forEach(function(n){
+        html +=
+          '<div class="note ' + statusClass(n.status_venda) + '">' +
+            '<div class="head"><span class="status-label">' + escapeHtml(statusLabel(n.status_venda)) + '</span>' +
+            '<span class="date mono">' + escapeHtml(formatDate(n.data)) + '</span></div>' +
+            '<p>' + escapeHtml(n.observacao || '') + '</p>' +
+            (n.vendedor ? '<div class="who">' + escapeHtml(n.vendedor) + '</div>' : '') +
+          '</div>';
+      });
+    }
+    html += '<div class="fab-bar"><button class="btn block" id="btnNewNote">+ Nova anotação</button></div>';
+    document.getElementById('tabBody').innerHTML = html;
+    document.getElementById('btnNewNote').onclick = openNoteSheet;
+  }
+
+  function renderTabEscritorio(c){
+    var html = cardCliente(c, true);
+
+    var tel = limparTelefone(c.telefone);
+    var wa = telParaWhats(c.telefone);
+    if(tel || wa){
+      html += '<div class="actions-row">';
+      if(wa) html += '<a class="btn secondary" target="_blank" rel="noopener" href="https://wa.me/' + wa + '">WhatsApp</a>';
+      if(tel) html += '<a class="btn secondary" href="tel:' + escapeAttr(tel) + '">Ligar</a>';
+      html += '</div>';
+    }
+    html += '<button class="btn block" id="btnOferta" style="margin-bottom:6px;">O que oferecer</button>';
+
+    var prox = proximoMarcado(c.id_cliente);
+    if(prox){
+      var d = diasEntre(prox, today());
+      var txt = d < 0 ? ('Retorno atrasado desde ' + formatDay(prox)) : (d === 0 ? 'Retorno marcado para hoje' : ('Retorno marcado para ' + formatDay(prox)));
+      html += '<div class="card" style="margin-top:12px;"><b>' + escapeHtml(txt) + '</b></div>';
+    }
+
+    html += '<div class="section-label">Histórico de contatos</div>';
+    var cts = contatosDe(c.id_cliente);
+    if(!cts.length){
+      html += '<div class="empty" style="margin-top:0;"><p>Nenhum contato registrado. Use o botão abaixo.</p></div>';
+    } else {
+      cts.forEach(function(n){
+        var tags = [n.acao, n.canal, n.resultado].filter(Boolean).map(escapeHtml).join(' · ');
+        html +=
+          '<div class="note">' +
+            '<div class="head"><span class="status-label">' + (tags || 'Contato') + '</span>' +
+            '<span class="date mono">' + escapeHtml(formatDate(n.data)) + '</span></div>' +
+            (n.produtos ? '<p><b>Produtos:</b> ' + escapeHtml(n.produtos) + '</p>' : '') +
+            (n.observacao ? '<p>' + escapeHtml(n.observacao) + '</p>' : '') +
+            (n.proximo_contato ? '<div class="who">Próximo contato: ' + escapeHtml(formatDay(parseDia(n.proximo_contato))) + '</div>' : '') +
+            (n.vendedor ? '<div class="who">' + escapeHtml(n.vendedor) + '</div>' : '') +
+          '</div>';
+      });
+    }
+    html += '<div class="fab-bar"><button class="btn block" id="btnNewContato">+ Novo contato</button></div>';
+    document.getElementById('tabBody').innerHTML = html;
+    document.getElementById('btnNewContato').onclick = openContatoSheet;
+    document.getElementById('btnOferta').onclick = openOferta;
+  }
+
+  // ---------- COMPRAS (relatório) ----------
+  function vendasDe(id){
+    return (state.vendas || []).filter(function(v){ return String(v.c) === String(id); });
+  }
+
+  function renderTabCompras(c){
+    var body = document.getElementById('tabBody');
+    if(state.vendas === null){
+      body.innerHTML = '<div class="loader">carregando compras…</div>';
+      loadVendas(function(){ if(state.view==='cliente' && state.tab==='compras') renderTabCompras(c); });
+      return;
+    }
+    if(state.vendasErro){
+      body.innerHTML = '<div class="empty"><h2>Não foi possível carregar</h2><p>Confira a internet e tente de novo.</p><button class="btn" id="btnRetryV">Tentar de novo</button></div>';
+      document.getElementById('btnRetryV').onclick = function(){ state.vendas = null; renderTabCompras(c); };
+      return;
+    }
+    var rows = vendasDe(c.id_cliente);
+    if(!rows.length){
+      body.innerHTML = '<div class="empty"><h2>Sem compras registradas</h2><p>Quando as notas fiscais deste cliente forem enviadas (tela Hoje → Enviar nota fiscal), o relatório aparece aqui.</p></div>';
+      return;
+    }
+
+    // notas
+    var mapa = {};
+    rows.forEach(function(v){
+      var k = v.nf + '|' + String(v.d).slice(0,10);
+      if(!mapa[k]) mapa[k] = {nf:v.nf, data:new Date(v.d), total:0, itens:[]};
+      mapa[k].total += Number(v.v)||0;
+      mapa[k].itens.push(v);
+    });
+    var notas = Object.keys(mapa).map(function(k){ return mapa[k]; }).sort(function(a,b){ return b.data - a.data; });
+
+    var hoje = today();
+    var total = 0, total12 = 0;
+    notas.forEach(function(n){
+      total += n.total;
+      if(diasEntre(hoje, n.data) <= 365) total12 += n.total;
+    });
+    var ticket = total / notas.length;
+
+    // produtos
+    var prods = {};
+    rows.forEach(function(v){
+      var k = v.cp || v.p;
+      if(!prods[k]) prods[k] = {nome:v.p, qtd:0, valor:0, notas:{}};
+      prods[k].qtd += Number(v.q)||0;
+      prods[k].valor += Number(v.v)||0;
+      prods[k].notas[v.nf + String(v.d).slice(0,10)] = 1;
+    });
+    var topProds = Object.keys(prods).map(function(k){ return prods[k]; })
+      .sort(function(a,b){ return b.valor - a.valor; }).slice(0, 6);
+
+    // sazonalidade: valor por mês do ano (todas as compras)
+    var meses = [0,0,0,0,0,0,0,0,0,0,0,0];
+    notas.forEach(function(n){ meses[n.data.getMonth()] += n.total; });
+    var maxM = Math.max.apply(null, meses);
+    var mesTop = meses.indexOf(maxM);
+
+    var html = '<div class="stats">' +
+      stat('Últimos 12 meses', brl(total12)) +
+      stat('Total no histórico', brl(total)) +
+      stat('Compras (notas)', String(notas.length)) +
+      stat('Ticket médio', brl(ticket)) +
+      '</div>';
+    html += '<div class="stats" style="margin-top:0;">' +
+      stat('Última compra', formatDay(notas[0].data)) +
+      stat('Há', diasEntre(hoje, notas[0].data) + ' dias') + '</div>';
+
+    html += '<div class="section-label">O que mais compra</div><div class="card">';
+    topProds.forEach(function(p){
+      html += '<div class="prow"><div class="n">' + escapeHtml(p.nome) + '</div><div class="m">' + num(p.qtd) + ' un · ' + Object.keys(p.notas).length + 'x<br>' + brl(p.valor) + '</div></div>';
+    });
+    html += '</div>';
+
+    html += '<div class="section-label">Sazonalidade (quando compra)</div><div class="card">';
+    html += '<div class="bars">';
+    meses.forEach(function(m, i){
+      var h = maxM > 0 ? Math.max(Math.round(m / maxM * 100), m>0?4:0) : 0;
+      html += '<div class="b' + (i===mesTop && maxM>0 ? ' top' : '') + '" style="height:' + h + '%"></div>';
+    });
+    html += '</div><div class="bars-l">' + MESES.map(function(m){ return '<span>' + m + '</span>'; }).join('') + '</div>';
+    if(maxM > 0) html += '<div style="font-size:12.5px;color:#555;margin-top:10px;">Mês mais forte: <b>' + MESES[mesTop] + '</b></div>';
+    html += '</div>';
+
+    html += '<div class="section-label">Histórico de notas</div>';
+    notas.slice(0, 15).forEach(function(n){
+      html += '<div class="card"><div class="prow" style="border:0;padding-top:0;"><div class="n">NF ' + escapeHtml(n.nf) + ' · ' + escapeHtml(formatDay(n.data)) + '</div><div class="m"><b>' + brl(n.total) + '</b></div></div>';
+      n.itens.forEach(function(it){
+        html += '<div class="prow"><div class="n" style="font-weight:500;">' + escapeHtml(it.p) + '</div><div class="m">' + num(it.q) + ' un</div></div>';
+      });
+      html += '</div>';
+    });
+    if(notas.length > 15) html += '<div style="font-size:12.5px;color:var(--muted);text-align:center;">Mostrando as 15 notas mais recentes.</div>';
+
+    body.innerHTML = html;
+  }
+  function stat(k, v){ return '<div class="stat"><div class="k">' + escapeHtml(k) + '</div><div class="v">' + escapeHtml(v) + '</div></div>'; }
+
+  // ---------- O QUE OFERECER ----------
+  function sugestoes(clienteId){
+    var hoje = today();
+    var todas = state.vendas || [];
+    var mine = todas.filter(function(v){ return String(v.c) === String(clienteId); });
+    if(!mine.length) return [];
+
+    var porProd = {};
+    mine.forEach(function(v){
+      var k = v.cp || v.p;
+      if(!porProd[k]) porProd[k] = {nome:v.p, dias:{}};
+      porProd[k].dias[String(v.d).slice(0,10)] = new Date(v.d);
+    });
+
+    var res = {};
+    function add(k, nome, tag, motivo, score){
+      if(!res[k]) res[k] = {nome:nome, tags:[], motivos:[], score:0};
+      if(res[k].tags.indexOf(tag) < 0) res[k].tags.push(tag);
+      res[k].motivos.push(motivo);
+      res[k].score += score;
+    }
+
+    var doyHoje = Math.floor((hoje - new Date(hoje.getFullYear(),0,0)) / 86400000);
+    Object.keys(porProd).forEach(function(k){
+      var p = porProd[k];
+      var datas = Object.keys(p.dias).map(function(x){ return p.dias[x]; }).sort(function(a,b){ return a-b; });
+      var ult = datas[datas.length-1];
+      var desde = diasEntre(hoje, ult);
+
+      // recompra pelo ritmo
+      if(datas.length >= 2){
+        var soma = 0;
+        for(var i=1;i<datas.length;i++) soma += diasEntre(datas[i], datas[i-1]);
+        var media = soma / (datas.length-1);
+        if(media >= 7 && desde >= media * 0.85){
+          add(k, p.nome, 'Recompra', 'Costuma comprar a cada ~' + Math.round(media) + ' dias; a última vez foi há ' + desde + ' dias.', desde / media);
+        }
+      }
+      // época do ano (anos anteriores)
+      if(desde > 45){
+        var achou = null;
+        datas.forEach(function(d){
+          if(d.getFullYear() >= hoje.getFullYear()) return;
+          var doy = Math.floor((d - new Date(d.getFullYear(),0,0)) / 86400000);
+          var dif = Math.abs(doy - doyHoje); if(dif > 182) dif = 365 - dif;
+          if(dif <= 30) achou = d;
+        });
+        if(achou) add(k, p.nome, 'Época', 'Costuma comprar por volta desta época (' + MESES[achou.getMonth()] + '/' + achou.getFullYear() + ').', 1.2);
+      }
+    });
+
+    // clientes parecidos
+    var sets = {}, nomes = {};
+    todas.forEach(function(v){
+      if(!v.c) return;
+      var k = v.cp || v.p;
+      nomes[k] = v.p;
+      (sets[v.c] = sets[v.c] || {})[k] = 1;
+    });
+    var meu = sets[clienteId] || {};
+    var meuN = Object.keys(meu).length;
+    var score = {}, cont = {};
+    Object.keys(sets).forEach(function(cid){
+      if(String(cid) === String(clienteId)) return;
+      var outro = sets[cid], inter = 0, onN = Object.keys(outro).length;
+      Object.keys(outro).forEach(function(k){ if(meu[k]) inter++; });
+      if(!inter) return;
+      var sim = inter / (meuN + onN - inter);
+      Object.keys(outro).forEach(function(k){
+        if(meu[k]) return;
+        score[k] = (score[k]||0) + sim;
+        cont[k] = (cont[k]||0) + 1;
+      });
+    });
+    Object.keys(score).filter(function(k){ return cont[k] >= 2; })
+      .sort(function(a,b){ return score[b] - score[a]; }).slice(0,4)
+      .forEach(function(k){
+        add(k, nomes[k], 'Parecidos', 'Clientes com compras parecidas (' + cont[k] + ') levam este produto e ele ainda não comprou.', 0.5 + score[k]*0.1);
+      });
+
+    return Object.keys(res).map(function(k){ return res[k]; })
+      .sort(function(a,b){ return b.score - a.score; }).slice(0, 10);
+  }
+
+  function openOferta(){
+    var c = state.currentCliente;
+    var body = document.getElementById('ofertaBody');
+    document.querySelector('#ofertaOverlay h2').textContent = 'O que oferecer';
+    el.ofertaOverlay.classList.add('open');
+    function pintar(){
+      if(state.vendas === null){
+        body.innerHTML = '<div class="empty" style="margin-top:0;"><p>Não foi possível carregar as compras. Confira a internet.</p></div>';
+        return;
+      }
+      var lista = sugestoes(c.id_cliente);
+      if(!lista.length){
+        body.innerHTML = '<div class="empty" style="margin-top:0;"><p>Ainda não há histórico de compras deste cliente para sugerir algo. Envie as notas fiscais dele (tela Hoje) e as sugestões aparecem.</p></div>';
+        return;
+      }
+      body.innerHTML = '<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Para ' + escapeHtml(c.nome_cliente || '') + '</div>' +
+        lista.map(function(s){
+          return '<div class="sug"><h4>' + escapeHtml(s.nome) + '</h4>' +
+            s.tags.map(function(t){ return '<span class="tagpill' + (t==='Parecidos'?' l':'') + '">' + escapeHtml(t) + '</span>'; }).join('') +
+            s.motivos.map(function(m){ return '<div class="why">' + escapeHtml(m) + '</div>'; }).join('') + '</div>';
+        }).join('');
+    }
+    if(state.vendas === null){
+      body.innerHTML = '<div class="loader">analisando compras…</div>';
+      loadVendas(pintar);
+    } else pintar();
+  }
+  document.getElementById('btnCloseOferta').addEventListener('click', function(){ el.ofertaOverlay.classList.remove('open'); });
+  el.ofertaOverlay.addEventListener('click', function(e){ if(e.target === el.ofertaOverlay) el.ofertaOverlay.classList.remove('open'); });
+
+  // ---------- NOVA ANOTAÇÃO (rua) ----------
   function openNoteSheet(){
     state.selectedStatus = null;
     document.getElementById('noteText').value = '';
-    Array.prototype.forEach.call(document.querySelectorAll('.status-opt'), function(o){
-      o.className = 'status-opt';
-    });
+    Array.prototype.forEach.call(document.querySelectorAll('.status-opt'), function(o){ o.className = 'status-opt'; });
     el.noteOverlay.classList.add('open');
   }
   function closeNoteSheet(){ el.noteOverlay.classList.remove('open'); }
-
   document.getElementById('btnCancelNote').addEventListener('click', closeNoteSheet);
   el.noteOverlay.addEventListener('click', function(e){ if(e.target === el.noteOverlay) closeNoteSheet(); });
 
@@ -594,6 +1055,14 @@
     });
   });
 
+  function postJson(payload){
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload)
+    }).then(function(r){ return r.json(); });
+  }
+
   document.getElementById('btnSaveNote').addEventListener('click', function(){
     var text = document.getElementById('noteText').value.trim();
     if(!state.selectedStatus){ showToast('Escolha a situação da venda'); return; }
@@ -602,79 +1071,185 @@
     if(!vendedor){ closeNoteSheet(); openSettings(); showToast('Informe seu nome primeiro'); return; }
 
     var payload = {
-      action: 'addAnotacao',
-      code: getCodigo(),
+      action: 'addAnotacao', code: getCodigo(),
       id_cliente: state.currentCliente.id_cliente,
-      vendedor: vendedor,
-      status_venda: state.selectedStatus,
-      observacao: text
+      vendedor: vendedor, status_venda: state.selectedStatus, observacao: text
     };
-
     var btn = document.getElementById('btnSaveNote');
-    btn.textContent = 'Salvando…';
-    btn.disabled = true;
+    btn.textContent = 'Salvando…'; btn.disabled = true;
 
-    fetch(API_URL, {
-      method: 'POST',
-      headers: {'Content-Type': 'text/plain;charset=utf-8'},
-      body: JSON.stringify(payload)
-    })
-    .then(function(r){ return r.json(); })
-    .then(function(resp){
+    postJson(payload).then(function(resp){
+      if(resp.erro === 'codigo_invalido'){ showToast('Código de acesso incorreto'); return; }
       state.anotacoes.push({
-        id_cliente: payload.id_cliente,
-        data: new Date().toISOString(),
-        vendedor: vendedor,
-        status_venda: state.selectedStatus,
-        observacao: text
+        id_cliente: payload.id_cliente, data: new Date().toISOString(),
+        vendedor: vendedor, status_venda: state.selectedStatus, observacao: text
       });
-      closeNoteSheet();
-      renderClienteDetail();
-      showToast('Anotação salva');
-    })
-    .catch(function(){
+      closeNoteSheet(); renderCliente(); showToast('Anotação salva');
+    }).catch(function(){
       showToast('Falha ao salvar — verifique a internet');
-    })
-    .finally(function(){
-      btn.textContent = 'Salvar anotação';
-      btn.disabled = false;
+    }).finally(function(){
+      btn.textContent = 'Salvar anotação'; btn.disabled = false;
     });
   });
 
-  // ---------------- SETTINGS ----------------
+  // ---------- NOVO CONTATO (escritório) ----------
+  var ct = { acoes: [], canal: '', resultado: '' };
+
+  function marcarChips(id, valores, multi){
+    Array.prototype.forEach.call(document.querySelectorAll('#' + id + ' .chip'), function(ch){
+      var v = ch.getAttribute('data-v');
+      ch.classList.toggle('sel', valores.indexOf(v) >= 0);
+    });
+  }
+  function bindChips(id, onChange){
+    Array.prototype.forEach.call(document.querySelectorAll('#' + id + ' .chip'), function(ch){
+      ch.addEventListener('click', function(){ onChange(ch.getAttribute('data-v')); });
+    });
+  }
+  bindChips('chAcao', function(v){
+    var i = ct.acoes.indexOf(v);
+    if(i >= 0) ct.acoes.splice(i,1); else ct.acoes.push(v);
+    marcarChips('chAcao', ct.acoes);
+  });
+  bindChips('chCanal', function(v){ ct.canal = (ct.canal === v ? '' : v); marcarChips('chCanal', [ct.canal]); });
+  bindChips('chRes', function(v){ ct.resultado = (ct.resultado === v ? '' : v); marcarChips('chRes', [ct.resultado]); });
+
+  Array.prototype.forEach.call(document.querySelectorAll('#quickDias button'), function(b){
+    b.addEventListener('click', function(){
+      var d = Number(b.getAttribute('data-d'));
+      if(!d){ document.getElementById('ctProx').value = ''; return; }
+      var x = today(); x.setDate(x.getDate() + d);
+      document.getElementById('ctProx').value = ymd(x);
+    });
+  });
+
+  function openContatoSheet(){
+    ct = { acoes: [], canal: '', resultado: '' };
+    marcarChips('chAcao', []); marcarChips('chCanal', []); marcarChips('chRes', []);
+    document.getElementById('ctProdutos').value = '';
+    document.getElementById('ctProx').value = '';
+    document.getElementById('ctObs').value = '';
+    el.contatoOverlay.classList.add('open');
+  }
+  function closeContatoSheet(){ el.contatoOverlay.classList.remove('open'); }
+  document.getElementById('btnCancelCt').addEventListener('click', closeContatoSheet);
+  el.contatoOverlay.addEventListener('click', function(e){ if(e.target === el.contatoOverlay) closeContatoSheet(); });
+
+  document.getElementById('btnSaveCt').addEventListener('click', function(){
+    var vendedor = getVendedor();
+    if(!vendedor){ closeContatoSheet(); openSettings(); showToast('Informe seu nome primeiro'); return; }
+    if(!ct.acoes.length && !ct.resultado){ showToast('Marque o que foi feito ou o resultado'); return; }
+
+    var payload = {
+      action: 'addContato', code: getCodigo(),
+      id_cliente: state.currentCliente.id_cliente,
+      vendedor: vendedor,
+      acao: ct.acoes.join(' + '),
+      canal: ct.canal,
+      produtos: document.getElementById('ctProdutos').value.trim(),
+      resultado: ct.resultado,
+      proximo_contato: document.getElementById('ctProx').value,
+      observacao: document.getElementById('ctObs').value.trim()
+    };
+    var btn = document.getElementById('btnSaveCt');
+    btn.textContent = 'Salvando…'; btn.disabled = true;
+
+    postJson(payload).then(function(resp){
+      if(resp.erro === 'codigo_invalido'){ showToast('Código de acesso incorreto'); return; }
+      if(resp.ok === false){ showToast('Não foi possível salvar'); return; }
+      state.contatos.push({
+        id_cliente: payload.id_cliente, data: new Date().toISOString(), vendedor: vendedor,
+        acao: payload.acao, canal: payload.canal, produtos: payload.produtos,
+        resultado: payload.resultado, proximo_contato: payload.proximo_contato, observacao: payload.observacao
+      });
+      closeContatoSheet(); renderCliente(); showToast('Contato salvo');
+    }).catch(function(){
+      showToast('Falha ao salvar — verifique a internet');
+    }).finally(function(){
+      btn.textContent = 'Salvar contato'; btn.disabled = false;
+    });
+  });
+
+  // ---------- ENVIAR NOTA FISCAL (XML) ----------
+  var nfInput = document.getElementById('nfFile');
+  nfInput.addEventListener('change', function(){
+    var files = Array.prototype.slice.call(nfInput.files || []);
+    nfInput.value = '';
+    if(!files.length) return;
+    enviarNotas(files);
+  });
+
+  function lerArquivo(f){
+    return new Promise(function(ok, fail){
+      var r = new FileReader();
+      r.onload = function(){ ok(String(r.result)); };
+      r.onerror = function(){ fail(); };
+      r.readAsText(f);
+    });
+  }
+
+  function enviarNotas(files){
+    var body = document.getElementById('resultBody');
+    body.innerHTML = '<div class="loader" id="nfProg">enviando 0/' + files.length + '…</div>';
+    el.resultOverlay.classList.add('open');
+    var linhas = [];
+    var seq = Promise.resolve();
+    files.forEach(function(f, i){
+      seq = seq.then(function(){
+        document.getElementById('nfProg').textContent = 'enviando ' + (i+1) + '/' + files.length + '…';
+        if(!/\.xml$/i.test(f.name)){
+          linhas.push('<div class="res-line"><span class="bad">' + escapeHtml(f.name) + '</span><br>Envie o arquivo XML da nota (não PDF ou foto).</div>');
+          return;
+        }
+        return lerArquivo(f).then(function(xml){
+          return postJson({action:'addNota', code:getCodigo(), xml:xml});
+        }).then(function(r){
+          if(r.erro === 'codigo_invalido'){ linhas.push('<div class="res-line"><span class="bad">Código de acesso incorreto</span></div>'); return; }
+          if(r.ok){
+            linhas.push('<div class="res-line"><span class="ok">NF ' + escapeHtml(r.nf) + '</span> — ' + r.itens + ' itens, ' + escapeHtml(brl(r.total)) + '<br>' +
+              (r.cliente_encontrado ? 'Cliente encontrado: ' + escapeHtml((clienteById(r.id_cliente)||{}).nome_cliente || r.id_cliente)
+                : '<span class="bad">Cliente NÃO encontrado</span> (' + escapeHtml(r.nome_dest || '') + '). Confira o CNPJ na aba Clientes da planilha.') + '</div>');
+          } else {
+            linhas.push('<div class="res-line"><span class="bad">' + escapeHtml(f.name) + '</span><br>' + escapeHtml(r.error || 'Erro ao ler a nota') + '</div>');
+          }
+        }).catch(function(){
+          linhas.push('<div class="res-line"><span class="bad">' + escapeHtml(f.name) + '</span><br>Falha ao enviar — verifique a internet.</div>');
+        });
+      });
+    });
+    seq.then(function(){
+      state.vendas = null;   // força recarregar as compras com as notas novas
+      body.innerHTML = linhas.join('');
+    });
+  }
+  document.getElementById('btnCloseResult').addEventListener('click', function(){ el.resultOverlay.classList.remove('open'); });
+
+  // ---------- CONFIGURAÇÕES ----------
   function openSettings(){
     document.getElementById('cfgVendedor').value = getVendedor();
     document.getElementById('cfgCodigo').value = getCodigo();
     el.settingsOverlay.classList.add('open');
   }
   function closeSettings(){ el.settingsOverlay.classList.remove('open'); }
-
   el.settingsBtn.addEventListener('click', openSettings);
   document.getElementById('btnCancelCfg').addEventListener('click', closeSettings);
   el.settingsOverlay.addEventListener('click', function(e){ if(e.target === el.settingsOverlay) closeSettings(); });
-
   document.getElementById('btnSaveCfg').addEventListener('click', function(){
-    var vendedor = document.getElementById('cfgVendedor').value.trim();
-    var codigo = document.getElementById('cfgCodigo').value.trim();
-    localStorage.setItem(STORAGE.vendedor, vendedor);
-    localStorage.setItem(STORAGE.codigo, codigo);
+    localStorage.setItem(STORAGE.vendedor, document.getElementById('cfgVendedor').value.trim());
+    localStorage.setItem(STORAGE.codigo, document.getElementById('cfgCodigo').value.trim());
     closeSettings();
-    state.view = 'rotas';
+    state.view = 'rotas'; state.vendas = null;
     loadData();
   });
 
-  // ---------------- UTIL ----------------
-  function escapeHtml(str){
-    if(str === undefined || str === null) return '';
-    return String(str)
-      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-  }
-  function escapeAttr(str){ return escapeHtml(str); }
-
-  // ---------------- INIT ----------------
+  // ---------- INÍCIO ----------
   loadData();
 
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){});
+    });
+  }
 })();
 </script>
 </body>
