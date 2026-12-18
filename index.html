@@ -123,6 +123,9 @@
   .search input::-webkit-search-cancel-button,.search input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none;}
   .search .clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:20px;color:var(--muted);width:36px;height:36px;cursor:pointer;display:none;}
   .search.has .clear{display:block;}
+  .filabar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13px;font-weight:600;}
+  .filabar button{border:1px solid #555;background:transparent;color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
+  .pend{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.04em;padding:2px 7px;border-radius:999px;border:1px solid var(--ink);margin-left:6px;}
   ::selection{background:#D6D6D6;}
 
   /* ---------- abas, chips, relatórios ---------- */
@@ -434,13 +437,16 @@
         if(data.erro === 'codigo_invalido'){ renderCodeError(); return; }
         aplicarDados(data);
         try{ localStorage.setItem(STORAGE.cache, JSON.stringify(data)); }catch(e){}
+        reaplicarPendentes();
         renderCurrentView();
+        processarFila();
       })
       .catch(function(){
         var cached = null;
         try{ cached = localStorage.getItem(STORAGE.cache); }catch(e){}
         if(cached){
           aplicarDados(JSON.parse(cached));
+          reaplicarPendentes();
           renderCurrentView();
           showToast('Sem conexão — mostrando dados salvos');
         } else {
@@ -508,14 +514,21 @@
     return listaRetornos().length;
   }
 
+  function filaBar(){
+    var n = lerFila().length;
+    if(!n) return '';
+    return '<div class="filabar" id="filaBar"><span>⏳ ' + n + (n === 1 ? ' item aguardando sinal para enviar' : ' itens aguardando sinal para enviar') + '</span><button id="btnFila">Enviar agora</button></div>';
+  }
   function topNav(ativo){
     var n = contarRetornosVencidos();
-    return '<div class="seg" id="topSeg">' +
+    return filaBar() + '<div class="seg" id="topSeg">' +
       '<button data-go="rotas" class="' + (ativo==='rotas'?'on':'') + '">Rotas</button>' +
       '<button data-go="hoje" class="' + (ativo==='hoje'?'on':'') + '">Hoje' + (n ? '<span class="pill-count">' + n + '</span>' : '') + '</button>' +
       '</div>';
   }
   function bindTopNav(){
+    var bf = document.getElementById('btnFila');
+    if(bf) bf.addEventListener('click', function(){ processarFila(true); });
     Array.prototype.forEach.call(document.querySelectorAll('#topSeg button'), function(b){
       b.addEventListener('click', function(){
         state.view = b.getAttribute('data-go');
@@ -860,6 +873,25 @@
     return h + '</div>';
   }
 
+  function nomeCurto(n){
+    var t = String(n || '').replace(/\s*\(.*?\)/g, '').replace(/\s+/g, ' ').trim();
+    return t.length > 46 ? t.slice(0, 44) + '…' : t;
+  }
+  function cardComprasRua(id){
+    var u = state.ultimas[id];
+    var h = '<div class="section-label">Compras</div><div class="card">';
+    if(!u || !u.u){
+      return h + '<div style="font-size:13.5px;color:var(--muted);">Nenhuma compra registrada para este cliente.</div></div>';
+    }
+    var d = new Date(u.u);
+    h += '<div class="prow"><div class="n">Última compra</div><div class="m"><b>' + escapeHtml(formatDay(d)) + '</b><br>há ' + diasEntre(today(), d) + ' dias</div></div>';
+    if(u.top && u.top.length){
+      h += '<div class="prow"><div class="n">Mais compra</div><div class="m" style="text-align:right;max-width:70%;white-space:normal;color:var(--ink);">' +
+        u.top.map(function(p){ return escapeHtml(nomeCurto(p)); }).join('<br>') + '</div></div>';
+    }
+    return h + '</div>';
+  }
+
   function renderTabRua(c){
     var notas = anotacoesDe(c.id_cliente);
     var html = cardCliente(c, false);
@@ -867,6 +899,14 @@
       var wazeUrl = 'https://waze.com/ul?q=' + encodeURIComponent(c.endereco) + '&navigate=yes';
       html += '<a class="btn block" style="margin-bottom:16px;text-decoration:none;" target="_blank" rel="noopener" href="' + wazeUrl + '">' + ICON_NAV + ' Ir com o Waze</a>';
     }
+    var telR = limparTelefone(c.telefone), waR = telParaWhats(c.telefone);
+    if(telR || waR){
+      html += '<div class="actions-row">';
+      if(waR) html += '<a class="btn secondary" target="_blank" rel="noopener" href="https://wa.me/' + waR + '">WhatsApp</a>';
+      if(telR) html += '<a class="btn secondary" href="tel:' + escapeAttr(telR) + '">Ligar</a>';
+      html += '</div>';
+    }
+    html += cardComprasRua(c.id_cliente);
     html += '<div class="section-label">Histórico de visitas</div>';
     if(!notas.length){
       html += '<div class="empty" style="margin-top:0;"><p>Nenhuma anotação ainda. Registre a primeira visita com o botão abaixo.</p></div>';
@@ -875,7 +915,7 @@
         html +=
           '<div class="note ' + statusClass(n.status_venda) + '">' +
             '<div class="head"><span class="status-label">' + escapeHtml(statusLabel(n.status_venda)) + '</span>' +
-            '<span class="date mono">' + escapeHtml(formatDate(n.data)) + '</span></div>' +
+            '<span class="date mono">' + escapeHtml(formatDate(n.data)) + (n._pendente ? '<span class="pend">aguardando envio</span>' : '') + '</span></div>' +
             '<p>' + escapeHtml(n.observacao || '') + '</p>' +
             (n.vendedor ? '<div class="who">' + escapeHtml(n.vendedor) + '</div>' : '') +
           '</div>';
@@ -916,7 +956,7 @@
         html +=
           '<div class="note">' +
             '<div class="head"><span class="status-label">' + (tags || 'Contato') + '</span>' +
-            '<span class="date mono">' + escapeHtml(formatDate(n.data)) + '</span></div>' +
+            '<span class="date mono">' + escapeHtml(formatDate(n.data)) + (n._pendente ? '<span class="pend">aguardando envio</span>' : '') + '</span></div>' +
             (n.produtos ? '<p><b>Produtos:</b> ' + escapeHtml(n.produtos) + '</p>' : '') +
             (n.observacao ? '<p>' + escapeHtml(n.observacao) + '</p>' : '') +
             (n.proximo_contato ? '<div class="who">Próximo contato: ' + escapeHtml(formatDay(parseDia(n.proximo_contato))) + '</div>' : '') +
@@ -1168,6 +1208,82 @@
     });
   });
 
+  // ---------- FILA OFFLINE (anotações e contatos sem sinal) ----------
+  var FILA_KEY = 'goedert_fila';
+  var enviandoFila = false;
+  function lerFila(){ try{ return JSON.parse(localStorage.getItem(FILA_KEY) || '[]'); }catch(e){ return []; } }
+  function gravarFila(f){ try{ localStorage.setItem(FILA_KEY, JSON.stringify(f)); }catch(e){} }
+  function novoId(prefixo){ return prefixo + Date.now() + Math.floor(Math.random() * 1000); }
+
+  function reaplicarPendentes(){
+    lerFila().forEach(function(it){
+      if(it.action === 'addAnotacao'){
+        if(!state.anotacoes.some(function(a){ return a.id_anotacao === it.id_local; })){
+          state.anotacoes.push({id_anotacao: it.id_local, id_cliente: it.id_cliente, data: it.data_local, vendedor: it.vendedor, status_venda: it.status_venda, observacao: it.observacao, _pendente: true});
+        }
+      } else if(it.action === 'addContato'){
+        if(!state.contatos.some(function(a){ return a.id_contato === it.id_local; })){
+          state.contatos.push({id_contato: it.id_local, id_cliente: it.id_cliente, data: it.data_local, vendedor: it.vendedor, acao: it.acao, canal: it.canal, produtos: it.produtos, resultado: it.resultado, proximo_contato: it.proximo_contato, observacao: it.observacao, _pendente: true});
+        }
+      }
+    });
+  }
+
+  function postComTempo(payload, ms){
+    var ctl = (window.AbortController ? new AbortController() : null);
+    var t = ctl ? setTimeout(function(){ ctl.abort(); }, ms) : null;
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify(payload),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function(r){ if(t) clearTimeout(t); return r.json(); })
+      .catch(function(e){ if(t) clearTimeout(t); throw e; });
+  }
+
+  // tenta enviar tudo que está guardado; o que não conseguir, continua guardado
+  function processarFila(avisar){
+    if(enviandoFila) return Promise.resolve();
+    var fila = lerFila();
+    if(!fila.length) return Promise.resolve();
+    if(!getCodigo()) return Promise.resolve();
+    enviandoFila = true;
+    var enviados = [];
+    var parou = false;
+    var seq = Promise.resolve();
+    fila.forEach(function(item){
+      seq = seq.then(function(){
+        if(parou) return;
+        var p = {}; Object.keys(item).forEach(function(k){ p[k] = item[k]; });
+        p.code = getCodigo();
+        return postComTempo(p, 25000).then(function(r){
+          if(r && r.ok === true) enviados.push(item.id_local);
+          else parou = true;
+        }).catch(function(){ parou = true; });
+      });
+    });
+    return seq.then(function(){
+      enviandoFila = false;
+      if(enviados.length){
+        gravarFila(lerFila().filter(function(i){ return enviados.indexOf(i.id_local) < 0; }));
+        state.anotacoes.forEach(function(a){ if(enviados.indexOf(a.id_anotacao) >= 0) a._pendente = false; });
+        state.contatos.forEach(function(a){ if(enviados.indexOf(a.id_contato) >= 0) a._pendente = false; });
+        if(avisar !== false) showToast(enviados.length === 1 ? 'Item enviado' : enviados.length + ' itens enviados');
+      } else if(avisar === true){
+        showToast('Ainda sem sinal — tentaremos de novo');
+      }
+      var bar = document.getElementById('filaBar');
+      var resto = lerFila().length;
+      if(bar){
+        if(!resto) bar.parentNode.removeChild(bar);
+        else bar.firstChild.textContent = '⏳ ' + resto + (resto === 1 ? ' item aguardando sinal para enviar' : ' itens aguardando sinal para enviar');
+      }
+      if(enviados.length && state.view === 'cliente' && !document.querySelector('.overlay.open')) renderCliente();
+    });
+  }
+  window.addEventListener('online', function(){ processarFila(); });
+  setInterval(function(){ processarFila(false); }, 20000);
+
   function postJson(payload){
     return fetch(API_URL, {
       method: 'POST',
@@ -1184,24 +1300,16 @@
     if(!vendedor){ closeNoteSheet(); openSettings(); showToast('Informe seu nome primeiro'); return; }
 
     var payload = {
-      action: 'addAnotacao', code: getCodigo(),
+      action: 'addAnotacao', id_local: novoId('A'), data_local: new Date().toISOString(),
       id_cliente: state.currentCliente.id_cliente,
       vendedor: vendedor, status_venda: state.selectedStatus, observacao: text
     };
-    var btn = document.getElementById('btnSaveNote');
-    btn.textContent = 'Salvando…'; btn.disabled = true;
-
-    postJson(payload).then(function(resp){
-      if(resp.erro === 'codigo_invalido'){ showToast('Código de acesso incorreto'); return; }
-      state.anotacoes.push({
-        id_cliente: payload.id_cliente, data: new Date().toISOString(),
-        vendedor: vendedor, status_venda: state.selectedStatus, observacao: text
-      });
-      closeNoteSheet(); renderCliente(); showToast('Anotação salva');
-    }).catch(function(){
-      showToast('Falha ao salvar — verifique a internet');
-    }).finally(function(){
-      btn.textContent = 'Salvar anotação'; btn.disabled = false;
+    // guarda primeiro no celular; depois tenta enviar. Sem sinal, fica na fila.
+    var fila = lerFila(); fila.push(payload); gravarFila(fila);
+    state.anotacoes.push({id_anotacao: payload.id_local, id_cliente: payload.id_cliente, data: payload.data_local, vendedor: vendedor, status_venda: payload.status_venda, observacao: text, _pendente: true});
+    closeNoteSheet(); renderCliente(); showToast('Anotação salva');
+    processarFila(false).then(function(){
+      if(lerFila().some(function(i){ return i.id_local === payload.id_local; })) showToast('Sem sinal: salva no celular, envia sozinha depois');
     });
   });
 
@@ -1254,7 +1362,7 @@
     if(!ct.acoes.length && !ct.resultado){ showToast('Marque o que foi feito ou o resultado'); return; }
 
     var payload = {
-      action: 'addContato', code: getCodigo(),
+      action: 'addContato', id_local: novoId('C'), data_local: new Date().toISOString(),
       id_cliente: state.currentCliente.id_cliente,
       vendedor: vendedor,
       acao: ct.acoes.join(' + '),
@@ -1264,22 +1372,11 @@
       proximo_contato: document.getElementById('ctProx').value,
       observacao: document.getElementById('ctObs').value.trim()
     };
-    var btn = document.getElementById('btnSaveCt');
-    btn.textContent = 'Salvando…'; btn.disabled = true;
-
-    postJson(payload).then(function(resp){
-      if(resp.erro === 'codigo_invalido'){ showToast('Código de acesso incorreto'); return; }
-      if(resp.ok === false){ showToast('Não foi possível salvar'); return; }
-      state.contatos.push({
-        id_cliente: payload.id_cliente, data: new Date().toISOString(), vendedor: vendedor,
-        acao: payload.acao, canal: payload.canal, produtos: payload.produtos,
-        resultado: payload.resultado, proximo_contato: payload.proximo_contato, observacao: payload.observacao
-      });
-      closeContatoSheet(); renderCliente(); showToast('Contato salvo');
-    }).catch(function(){
-      showToast('Falha ao salvar — verifique a internet');
-    }).finally(function(){
-      btn.textContent = 'Salvar contato'; btn.disabled = false;
+    var fila = lerFila(); fila.push(payload); gravarFila(fila);
+    state.contatos.push({id_contato: payload.id_local, id_cliente: payload.id_cliente, data: payload.data_local, vendedor: vendedor, acao: payload.acao, canal: payload.canal, produtos: payload.produtos, resultado: payload.resultado, proximo_contato: payload.proximo_contato, observacao: payload.observacao, _pendente: true});
+    closeContatoSheet(); renderCliente(); showToast('Contato salvo');
+    processarFila(false).then(function(){
+      if(lerFila().some(function(i){ return i.id_local === payload.id_local; })) showToast('Sem sinal: salvo no celular, envia sozinho depois');
     });
   });
 
