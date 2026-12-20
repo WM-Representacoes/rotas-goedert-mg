@@ -126,6 +126,25 @@
   .filabar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13px;font-weight:600;}
   .filabar button{border:1px solid #555;background:transparent;color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
   .pend{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.04em;padding:2px 7px;border-radius:999px;border:1px solid var(--ink);margin-left:6px;}
+  .prox{background:var(--ink);color:#fff;border-radius:16px;padding:18px;margin-bottom:14px;}
+  .prox .lab{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#aaa;}
+  .prox h2{font-size:21px;margin:6px 0 4px;letter-spacing:-0.01em;cursor:pointer;}
+  .prox p{margin:0 0 14px;font-size:13.5px;color:#cfcfcf;}
+  .prox .btn{background:#fff;color:var(--ink);}
+  .prox .btn.ghost{background:transparent;color:#fff;border:1px solid #666;}
+  .prox .linha{display:flex;gap:8px;margin-top:8px;}
+  .prox .linha .btn{flex:1;padding:12px 8px;font-size:14px;}
+  .rrow{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 10px 11px 12px;margin-bottom:8px;}
+  .rrow .n{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:#fff;background:var(--ink);width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .rrow .info{flex:1;min-width:0;cursor:pointer;}
+  .rrow .info h3{font-size:15px;font-weight:700;}
+  .rrow .info p{margin:2px 0 0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rrow .mv{display:flex;gap:4px;}
+  .rrow .mv button{border:1px solid var(--line);background:var(--paper);border-radius:8px;width:34px;height:34px;font-size:14px;cursor:pointer;color:var(--ink);}
+  .rrow.feito{opacity:.7;}
+  .rrow.feito .n{background:#888;}
+  .rrow .undo{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
+  .ftag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10px;border:1px solid var(--ink);border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:middle;}
   ::selection{background:#D6D6D6;}
 
   /* ---------- abas, chips, relatórios ---------- */
@@ -220,6 +239,8 @@
     <input type="text" id="cfgVendedor" placeholder="Ex.: João Pedro">
     <label>Código de acesso</label>
     <input type="text" id="cfgCodigo" placeholder="Fornecido pela empresa">
+    <label>Relatório de compras</label>
+    <button class="btn secondary block" id="btnImp" type="button">Importar relatório do mês (Excel)</button>
     <div class="sheet-actions">
       <button class="btn secondary block" id="btnCancelCfg">Cancelar</button>
       <button class="btn block" id="btnSaveCfg">Salvar</button>
@@ -275,6 +296,23 @@
   </div>
 </div>
 
+<div class="overlay" id="roteiroOverlay">
+  <div class="sheet">
+    <h2>Adicionar ao roteiro</h2>
+    <div class="search" id="rBusca"><input type="search" id="rQ" placeholder="Nome, cidade, bairro ou rota…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div id="rRes"></div>
+    <div class="sheet-actions"><button class="btn block" id="btnRPronto">Pronto</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="resumoOverlay">
+  <div class="sheet">
+    <h2 id="resumoTitulo">Resumo do dia</h2>
+    <div id="resumoBody"></div>
+    <div class="sheet-actions"><button class="btn block" id="btnCloseResumo">Fechar</button></div>
+  </div>
+</div>
+
 <div class="overlay" id="resultOverlay">
   <div class="sheet">
     <h2>Importar relatório</h2>
@@ -313,7 +351,8 @@
     vendas: null, vendasErro: false,
     currentRota: null, currentCliente: null,
     selectedStatus: null,
-    q: {rotas:'', hoje:''},
+    q: {rotas:''},
+    roteiros: [], rdia: 0, rdiaInit: false,
     paradosMostrar: POR_PAGINA,
     pararamMostrar: 15
   };
@@ -426,6 +465,7 @@
     state.anotacoes = data.anotacoes || [];
     state.contatos = data.contatos || [];
     state.ultimas = data.ultimas || {};
+    state.roteiros = data.roteiros || [];
   }
 
   function loadData(){
@@ -438,8 +478,10 @@
         aplicarDados(data);
         try{ localStorage.setItem(STORAGE.cache, JSON.stringify(data)); }catch(e){}
         reaplicarPendentes();
+        limparRoteirosSincronizados();
         renderCurrentView();
         processarFila();
+        syncRoteiros();
       })
       .catch(function(){
         var cached = null;
@@ -496,23 +538,20 @@
   // ---------- navegação ----------
   function renderCurrentView(){
     if(state.view === 'rotas') renderRotas();
-    else if(state.view === 'hoje') renderHoje();
+    else if(state.view === 'roteiro') renderRoteiro();
     else if(state.view === 'clientes') renderClientes();
     else if(state.view === 'cliente') renderCliente();
   }
 
   el.back.addEventListener('click', function(){
     if(state.view === 'cliente'){
-      if(state.from === 'hoje'){ state.view = 'hoje'; renderHoje(); }
+      if(state.from === 'roteiro'){ state.view = 'roteiro'; renderRoteiro(); }
       else if(state.from === 'rotas'){ state.view = 'rotas'; renderRotas(); }
       else { state.view = 'clientes'; renderClientes(); }
     }
     else if(state.view === 'clientes'){ state.view = 'rotas'; renderRotas(); }
   });
 
-  function contarRetornosVencidos(){
-    return listaRetornos().length;
-  }
 
   function filaBar(){
     var n = lerFila().length;
@@ -520,10 +559,9 @@
     return '<div class="filabar" id="filaBar"><span>⏳ ' + n + (n === 1 ? ' item aguardando sinal para enviar' : ' itens aguardando sinal para enviar') + '</span><button id="btnFila">Enviar agora</button></div>';
   }
   function topNav(ativo){
-    var n = contarRetornosVencidos();
     return filaBar() + '<div class="seg" id="topSeg">' +
       '<button data-go="rotas" class="' + (ativo==='rotas'?'on':'') + '">Rotas</button>' +
-      '<button data-go="hoje" class="' + (ativo==='hoje'?'on':'') + '">Hoje' + (n ? '<span class="pill-count">' + n + '</span>' : '') + '</button>' +
+      '<button data-go="roteiro" class="' + (ativo==='roteiro'?'on':'') + '">Roteiro do dia</button>' +
       '</div>';
   }
   function bindTopNav(){
@@ -595,8 +633,7 @@
     res.innerHTML = html;
     Array.prototype.forEach.call(res.querySelectorAll('[data-bcli]'), function(node){
       node.addEventListener('click', function(){
-        if(view === 'hoje') openCliente(node.getAttribute('data-bcli'), 'escritorio', 'hoje');
-        else openCliente(node.getAttribute('data-bcli'), 'rua', 'rotas');
+        openCliente(node.getAttribute('data-bcli'), 'rua', 'rotas');
       });
     });
   }
@@ -681,7 +718,7 @@
   function openCliente(id, tab, from){
     state.currentCliente = clienteById(id);
     if(!state.currentCliente) return;
-    if(from === 'hoje' || from === 'rotas') state.currentRota = rotaById(state.currentCliente.id_rota) || state.currentRota;
+    if(from === 'roteiro' || from === 'rotas') state.currentRota = rotaById(state.currentCliente.id_rota) || state.currentRota;
     state.from = from || 'clientes';
     state.tab = tab || 'rua';
     state.view = 'cliente';
@@ -759,69 +796,7 @@
     return out;
   }
 
-  function renderHoje(){
-    el.back.style.display = 'none';
-    el.brand.style.display = 'block';
-    el.eyebrow.textContent = getVendedor() ? ('Olá, ' + getVendedor()) : 'WM Representações';
-    el.pageTitle.textContent = 'Hoje';
-
-    var retornos = listaRetornos();
-    var parados = listaParados();
-    var pararam = listaPararam();
-
-    var html = topNav('hoje') + buscaHtml('hoje') + '<div id="lista">';
-    html += '<button class="btn secondary block" id="btnImp" style="margin-bottom:6px;">' + ICON_UP + ' Importar relatório do mês (Excel)</button>';
-
-    html += '<div class="section-label">Retornos para hoje · ' + retornos.length + '</div>';
-    if(!retornos.length){
-      html += '<div class="empty" style="margin-top:0;padding:18px;"><p style="margin:0;">Nenhum retorno marcado para hoje ou atrasado.</p></div>';
-    } else {
-      retornos.forEach(function(r){
-        var rota = rotaById(r.c.id_rota);
-        var when = r.dias === 0 ? 'Hoje' : (r.dias + (r.dias===1?' dia':' dias') + ' atrasado');
-        html += hrow(r.c, (rota ? rota.nome_rota : ''), when, 'late');
-      });
-    }
-
-    if(pararam.length){
-      html += '<div class="section-label">Compravam e pararam · ' + pararam.length + '</div>';
-      pararam.slice(0, state.pararamMostrar).forEach(function(r){
-        var rota = rotaById(r.c.id_rota);
-        html += hrow(r.c, brl(r.t) + ' nos últimos 12 meses' + (rota ? ' · ' + rota.nome_rota : ''), 'sem comprar há ' + r.dias + ' dias', 'late');
-      });
-      if(pararam.length > state.pararamMostrar){
-        html += '<button class="btn secondary more" id="btnMaisP">Mostrar mais (' + (pararam.length - state.pararamMostrar) + ')</button>';
-      }
-    }
-
-    html += '<div class="section-label">Clientes sem contato · ' + parados.length + '</div>';
-    if(!parados.length){
-      html += '<div class="empty" style="margin-top:0;padding:18px;"><p style="margin:0;">Ninguém parado. Boa!</p></div>';
-    } else {
-      parados.slice(0, state.paradosMostrar).forEach(function(r){
-        var rota = rotaById(r.c.id_rota);
-        var dc = diasDesdeCompra(r.c.id_cliente);
-        var sub = [r.c.status_segmentacao, rota ? rota.nome_rota : '', dc !== null ? ('comprou há ' + dc + ' dias') : ''].filter(Boolean).join(' · ');
-        var when = r.dias === null ? 'Nunca contatado' : ('há ' + r.dias + ' dias');
-        html += hrow(r.c, sub, when, 'soft');
-      });
-      if(parados.length > state.paradosMostrar){
-        html += '<button class="btn secondary more" id="btnMais">Mostrar mais (' + (parados.length - state.paradosMostrar) + ')</button>';
-      }
-    }
-    el.content.innerHTML = html + '</div>';
-    bindTopNav();
-    bindBusca('hoje');
-
-    document.getElementById('btnImp').onclick = function(){ document.getElementById('relFile').click(); };
-    var mais = document.getElementById('btnMais');
-    if(mais) mais.onclick = function(){ state.paradosMostrar += POR_PAGINA; renderHoje(); };
-    var maisP = document.getElementById('btnMaisP');
-    if(maisP) maisP.onclick = function(){ state.pararamMostrar += POR_PAGINA; renderHoje(); };
-    Array.prototype.forEach.call(document.querySelectorAll('[data-hcli]'), function(node){
-      node.addEventListener('click', function(){ openCliente(node.getAttribute('data-hcli'), 'escritorio', 'hoje'); });
-    });
-  }
+  // (a antiga aba Hoje foi retirada; as listas de retorno/parados serão reaproveitadas na aba do escritório)
   function hrow(c, sub, when, cls){
     return '<div class="hrow" data-hcli="' + escapeAttr(c.id_cliente) + '">' +
       '<div class="info"><h3>' + escapeHtml(c.nome_cliente || 'Sem nome') + '</h3><p>' + escapeHtml(sub) + '</p></div>' +
@@ -1281,8 +1256,8 @@
       if(enviados.length && state.view === 'cliente' && !document.querySelector('.overlay.open')) renderCliente();
     });
   }
-  window.addEventListener('online', function(){ processarFila(); });
-  setInterval(function(){ processarFila(false); }, 20000);
+  window.addEventListener('online', function(){ processarFila(); syncRoteiros(); });
+  setInterval(function(){ processarFila(false); syncRoteiros(); }, 20000);
 
   function postJson(payload){
     return fetch(API_URL, {
@@ -1311,6 +1286,297 @@
     processarFila(false).then(function(){
       if(lerFila().some(function(i){ return i.id_local === payload.id_local; })) showToast('Sem sinal: salva no celular, envia sozinha depois');
     });
+  });
+
+
+  // ---------- ROTEIRO DO DIA (vendedor de rua) ----------
+  var ROT_KEY = 'goedert_roteiros';
+  var STATUS_LABEL = {fechada:'Venda fechada', negociacao:'Em negociação', retorno:'Vai retornar', 'sem-interesse':'Sem interesse'};
+  function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+  function dataParaDia(d){ return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+  function diaStr(off){ var d = new Date(); d.setDate(d.getDate() + off); return dataParaDia(d); }
+  function diaCurto(s){ var p = String(s).split('-'); return p[2] + '/' + p[1]; }
+  function vnorm(){ return getVendedor().trim().toLowerCase(); }
+  function lerRotLocal(){ try{ return JSON.parse(localStorage.getItem(ROT_KEY) || '{}'); }catch(e){ return {}; } }
+  function gravarRotLocal(o){ try{ localStorage.setItem(ROT_KEY, JSON.stringify(o)); }catch(e){} }
+
+  function roteiroDoServidor(dia){
+    return state.roteiros.filter(function(r){ return r.d === dia && String(r.v).trim().toLowerCase() === vnorm(); })
+      .sort(function(a,b){ return a.o - b.o; })
+      .map(function(r){ return {c: String(r.c), s: r.s || 'pendente'}; });
+  }
+  function getRoteiro(dia){
+    var l = lerRotLocal()[dia + '|' + vnorm()];
+    return l ? l.itens : roteiroDoServidor(dia);
+  }
+  function setRoteiro(dia, itens){
+    var o = lerRotLocal();
+    o[dia + '|' + vnorm()] = {itens: itens, sujo: true, ts: Date.now(), dia: dia, vend: getVendedor()};
+    gravarRotLocal(o);
+    syncRoteiros();
+  }
+  // o que já foi para a planilha volta a vir da planilha; só fica guardado o que ainda não foi enviado
+  function limparRoteirosSincronizados(){
+    var o = lerRotLocal(), mudou = false;
+    Object.keys(o).forEach(function(k){ if(!o[k].sujo){ delete o[k]; mudou = true; } });
+    if(mudou) gravarRotLocal(o);
+  }
+  var syncandoRot = false;
+  function syncRoteiros(){
+    if(syncandoRot || !getCodigo()) return;
+    var o = lerRotLocal();
+    var chaves = Object.keys(o).filter(function(k){ return o[k].sujo; });
+    if(!chaves.length) return;
+    syncandoRot = true;
+    var seq = Promise.resolve();
+    chaves.forEach(function(k){
+      seq = seq.then(function(){
+        var e = o[k];
+        return postComTempo({action:'salvarRoteiro', code:getCodigo(), data:e.dia, vendedor:e.vend, itens:e.itens}, 25000)
+          .then(function(r){
+            if(r && r.ok === true){
+              var atual = lerRotLocal();
+              if(atual[k] && atual[k].ts === e.ts){ atual[k].sujo = false; gravarRotLocal(atual); }
+            }
+          }).catch(function(){});
+      });
+    });
+    seq.then(function(){ syncandoRot = false; });
+  }
+
+  // dias anteriores deste vendedor (para a etiqueta "ficou de ir")
+  function faltouEm(id){
+    var hoje = diaStr(0), mapa = {};
+    state.roteiros.forEach(function(r){
+      if(String(r.v).trim().toLowerCase() !== vnorm() || r.d >= hoje) return;
+      (mapa[r.d] = mapa[r.d] || []).push({c:String(r.c), s:r.s});
+    });
+    var o = lerRotLocal();
+    Object.keys(o).forEach(function(k){ if(o[k].dia < hoje && k.split('|')[1] === vnorm()) mapa[o[k].dia] = o[k].itens; });
+    var dias = Object.keys(mapa).sort().reverse();
+    for(var i = 0; i < dias.length; i++){
+      var it = mapa[dias[i]].filter(function(x){ return String(x.c) === String(id); })[0];
+      if(!it) continue;
+      if(it.s === 'visitado') return null;
+      var fim = new Date(dias[i] + 'T23:59:59');
+      var depois = anotacoesDe(id).some(function(a){ return new Date(a.data) > fim; });
+      return depois ? null : dias[i];
+    }
+    return null;
+  }
+
+  function wazeUrl(c){ return 'https://waze.com/ul?q=' + encodeURIComponent(c.endereco) + '&navigate=yes'; }
+
+  function renderRoteiro(){
+    el.back.style.display = 'none';
+    el.brand.style.display = 'block';
+    el.eyebrow.textContent = getVendedor() ? ('Olá, ' + getVendedor()) : 'WM Representações';
+    el.pageTitle.textContent = 'Roteiro do dia';
+    if(!state.rdiaInit){
+      state.rdiaInit = true;
+      if(new Date().getHours() >= 15 && !getRoteiro(diaStr(0)).length) state.rdia = 1;
+    }
+    var dia = diaStr(state.rdia);
+    var itens = getRoteiro(dia);
+    var pend = itens.filter(function(x){ return x.s === 'pendente'; });
+    var feitos = itens.filter(function(x){ return x.s !== 'pendente'; });
+    var nVis = itens.filter(function(x){ return x.s === 'visitado'; }).length;
+
+    var html = topNav('roteiro') +
+      '<div class="seg" id="diaSeg">' +
+        '<button data-d="0" class="' + (state.rdia===0?'on':'') + '">Hoje · ' + diaCurto(diaStr(0)) + '</button>' +
+        '<button data-d="1" class="' + (state.rdia===1?'on':'') + '">Amanhã · ' + diaCurto(diaStr(1)) + '</button>' +
+      '</div>';
+
+    if(!itens.length){
+      html += '<div class="empty" style="margin-top:6px;"><h2>Roteiro vazio</h2><p>Escolha os clientes que você vai visitar ' + (state.rdia === 0 ? 'hoje' : 'amanhã') + '.</p></div>';
+    } else {
+      html += '<div class="section-label" style="margin-top:6px;">' + nVis + ' de ' + itens.length + ' visitados</div>';
+      if(!pend.length){
+        html += '<div class="card" style="text-align:center;font-weight:600;">Roteiro concluído ✓</div>';
+      } else {
+        var c0 = clienteById(pend[0].c);
+        if(c0){
+          html += '<div class="prox"><div class="lab">Próximo</div>' +
+            '<h2 data-rcli="' + escapeAttr(c0.id_cliente) + '">' + escapeHtml(c0.nome_cliente || 'Sem nome') + '</h2>' +
+            '<p>' + escapeHtml(c0.endereco || 'Sem endereço cadastrado') + '</p>' +
+            (c0.endereco ? '<a class="btn block" style="text-decoration:none;" target="_blank" rel="noopener" href="' + wazeUrl(c0) + '">' + ICON_NAV + ' Ir com o Waze</a>' : '') +
+            '<div class="linha"><button class="btn ghost" data-rst="visitado" data-rid="' + escapeAttr(c0.id_cliente) + '">✓ Visitei</button>' +
+            '<button class="btn ghost" data-rst="nao_fui" data-rid="' + escapeAttr(c0.id_cliente) + '">Não fui</button></div>' +
+            (pend.length > 1 ? '<div class="linha"><button class="btn ghost" data-rmv="1" data-rid="' + escapeAttr(c0.id_cliente) + '">Deixar para depois ↓</button></div>' : '') +
+            '</div>';
+        }
+        if(pend.length > 1){
+          html += '<div class="section-label">Depois · ' + (pend.length - 1) + '</div>';
+          pend.slice(1).forEach(function(x, i){
+            var c = clienteById(x.c); if(!c) return;
+            var rota = rotaById(c.id_rota);
+            html += '<div class="rrow"><div class="n">' + (i + 2) + '</div>' +
+              '<div class="info" data-rcli="' + escapeAttr(c.id_cliente) + '"><h3>' + escapeHtml(c.nome_cliente || 'Sem nome') + '</h3><p>' + escapeHtml(c.endereco || (rota ? rota.nome_rota : '')) + '</p></div>' +
+              '<div class="mv"><button data-rmv="-1" data-rid="' + escapeAttr(c.id_cliente) + '" aria-label="Subir">▲</button>' +
+              (i < pend.length - 2 ? '<button data-rmv="1" data-rid="' + escapeAttr(c.id_cliente) + '" aria-label="Descer">▼</button>' : '') +
+              '<button data-rdel="' + escapeAttr(c.id_cliente) + '" aria-label="Tirar do roteiro">✕</button></div></div>';
+          });
+        }
+      }
+    }
+    html += '<button class="btn secondary block" id="btnRAdd" style="margin-top:8px;">+ Adicionar clientes</button>';
+    if(feitos.length){
+      html += '<div class="section-label">Já passou · ' + feitos.length + '</div>';
+      feitos.forEach(function(x){
+        var c = clienteById(x.c); if(!c) return;
+        html += '<div class="rrow feito"><div class="n">' + (x.s === 'visitado' ? '✓' : '✕') + '</div>' +
+          '<div class="info" data-rcli="' + escapeAttr(c.id_cliente) + '"><h3>' + escapeHtml(c.nome_cliente || 'Sem nome') + '</h3><p>' + (x.s === 'visitado' ? 'Visitado' : 'Não fui') + '</p></div>' +
+          '<button class="undo" data-rst="pendente" data-rid="' + escapeAttr(c.id_cliente) + '">Desfazer</button></div>';
+      });
+      html += '<button class="btn secondary block" id="btnRResumo" style="margin-top:10px;">Ver resumo do dia</button>';
+    }
+    el.content.innerHTML = html;
+    bindTopNav();
+
+    Array.prototype.forEach.call(document.querySelectorAll('#diaSeg button'), function(b){
+      b.addEventListener('click', function(){ state.rdia = Number(b.getAttribute('data-d')); renderRoteiro(); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rcli]'), function(n){
+      n.addEventListener('click', function(){ openCliente(n.getAttribute('data-rcli'), 'rua', 'roteiro'); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rst]'), function(b){
+      b.addEventListener('click', function(){ mudarStatusRoteiro(b.getAttribute('data-rid'), b.getAttribute('data-rst')); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rmv]'), function(b){
+      b.addEventListener('click', function(){ moverNoRoteiro(b.getAttribute('data-rid'), Number(b.getAttribute('data-rmv'))); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-rdel]'), function(b){
+      b.addEventListener('click', function(){ tirarDoRoteiro(b.getAttribute('data-rdel')); });
+    });
+    document.getElementById('btnRAdd').addEventListener('click', abrirAddRoteiro);
+    var br = document.getElementById('btnRResumo');
+    if(br) br.addEventListener('click', abrirResumoDia);
+  }
+
+  function mudarStatusRoteiro(id, st){
+    var dia = diaStr(state.rdia);
+    var itens = getRoteiro(dia).map(function(x){ return {c:x.c, s:x.s}; });
+    var it = itens.filter(function(x){ return String(x.c) === String(id); })[0];
+    if(!it) return;
+    it.s = st;
+    if(st === 'pendente'){ // volta para o fim da fila de pendentes
+      itens = itens.filter(function(x){ return x !== it; });
+      var ult = -1; itens.forEach(function(x, i){ if(x.s === 'pendente') ult = i; });
+      itens.splice(ult + 1, 0, it);
+    }
+    setRoteiro(dia, itens);
+    renderRoteiro();
+    if(st === 'visitado') showToast('Visita marcada ✓');
+  }
+  function moverNoRoteiro(id, dir){
+    var dia = diaStr(state.rdia);
+    var itens = getRoteiro(dia).map(function(x){ return {c:x.c, s:x.s}; });
+    var idx = -1; itens.forEach(function(x, i){ if(String(x.c) === String(id)) idx = i; });
+    if(idx < 0) return;
+    var j = idx + dir;
+    while(j >= 0 && j < itens.length && itens[j].s !== 'pendente') j += dir;
+    if(j < 0 || j >= itens.length) return;
+    var t = itens[idx]; itens[idx] = itens[j]; itens[j] = t;
+    setRoteiro(dia, itens);
+    renderRoteiro();
+  }
+  function tirarDoRoteiro(id){
+    var dia = diaStr(state.rdia);
+    setRoteiro(dia, getRoteiro(dia).filter(function(x){ return String(x.c) !== String(id); }));
+    renderRoteiro();
+  }
+
+  // ----- adicionar clientes ao roteiro
+  function abrirAddRoteiro(){
+    document.getElementById('rQ').value = '';
+    document.getElementById('roteiroOverlay').classList.add('open');
+    atualizarAddRoteiro();
+  }
+  function atualizarAddRoteiro(){
+    var dia = diaStr(state.rdia);
+    var noRot = {}; getRoteiro(dia).forEach(function(x){ noRot[String(x.c)] = true; });
+    var termos = semAcento(document.getElementById('rQ').value).split(/\s+/).filter(Boolean);
+    var res = document.getElementById('rRes');
+    if(!termos.length){
+      res.innerHTML = '<div class="empty" style="margin-top:0;padding:18px;"><p style="margin:0;">Digite o nome do cliente, a cidade, o bairro ou o nome da rota.</p></div>';
+      return;
+    }
+    var achados = state.clientes.filter(function(c){
+      var h = palheiro(c);
+      return termos.every(function(t){ return h.indexOf(t) >= 0; });
+    }).sort(function(a,b){ return String(a.nome_cliente).localeCompare(String(b.nome_cliente)); });
+    var html = '<div class="section-label" style="margin-top:6px;">' + achados.length + (achados.length === 1 ? ' resultado' : ' resultados') + '</div>';
+    var novos = achados.filter(function(c){ return !noRot[String(c.id_cliente)]; });
+    if(novos.length > 1 && novos.length <= 30){
+      html += '<button class="btn secondary block" id="btnRTodos" style="margin-bottom:10px;">Adicionar todos (' + novos.length + ')</button>';
+    }
+    achados.slice(0, 40).forEach(function(c){
+      var dentro = !!noRot[String(c.id_cliente)];
+      var f = faltouEm(c.id_cliente);
+      html += '<div class="rrow"><div class="info" style="cursor:default;"><h3>' + escapeHtml(c.nome_cliente || 'Sem nome') +
+        (f ? '<span class="ftag">ficou de ir ' + diaCurto(f) + '</span>' : '') + '</h3><p>' + escapeHtml(c.endereco || '') + '</p></div>' +
+        '<button class="undo" data-radd="' + escapeAttr(c.id_cliente) + '">' + (dentro ? 'No roteiro ✓' : '+ Adicionar') + '</button></div>';
+    });
+    if(achados.length > 40) html += '<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:6px 0 10px;">Mostrando 40. Digite mais letras para afinar.</div>';
+    res.innerHTML = html;
+    Array.prototype.forEach.call(res.querySelectorAll('[data-radd]'), function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-radd');
+        var itens = getRoteiro(dia).map(function(x){ return {c:x.c, s:x.s}; });
+        if(itens.some(function(x){ return String(x.c) === String(id); })){
+          itens = itens.filter(function(x){ return String(x.c) !== String(id); });
+        } else {
+          itens.push({c:String(id), s:'pendente'});
+        }
+        setRoteiro(dia, itens);
+        atualizarAddRoteiro();
+      });
+    });
+    var bt = document.getElementById('btnRTodos');
+    if(bt) bt.addEventListener('click', function(){
+      var itens = getRoteiro(dia).map(function(x){ return {c:x.c, s:x.s}; });
+      novos.forEach(function(c){ itens.push({c:String(c.id_cliente), s:'pendente'}); });
+      setRoteiro(dia, itens);
+      atualizarAddRoteiro();
+    });
+  }
+  document.getElementById('rQ').addEventListener('input', atualizarAddRoteiro);
+  document.getElementById('btnRPronto').addEventListener('click', function(){
+    document.getElementById('roteiroOverlay').classList.remove('open');
+    renderRoteiro();
+  });
+
+  // ----- resumo do dia
+  function abrirResumoDia(){
+    var dia = diaStr(state.rdia);
+    var itens = getRoteiro(dia);
+    function bloco(titulo, lista, comNotas){
+      if(!lista.length) return '';
+      var h = '<div class="section-label" style="margin-top:14px;">' + titulo + ' · ' + lista.length + '</div>';
+      lista.forEach(function(x){
+        var c = clienteById(x.c); if(!c) return;
+        var notas = comNotas ? anotacoesDe(c.id_cliente).filter(function(a){ return dataParaDia(new Date(a.data)) === dia; }) : [];
+        h += '<div class="card" style="padding:11px 13px;margin-bottom:8px;"><b>' + escapeHtml(c.nome_cliente || 'Sem nome') + '</b>';
+        if(comNotas){
+          if(!notas.length) h += '<div style="font-size:12.5px;color:var(--muted);margin-top:3px;">Sem anotação</div>';
+          notas.forEach(function(a){
+            h += '<div style="font-size:13px;margin-top:4px;"><span class="mono" style="font-size:11px;">' + escapeHtml(STATUS_LABEL[a.status_venda] || a.status_venda || '') + '</span><br>' + escapeHtml(a.observacao || '') + '</div>';
+          });
+        }
+        h += '</div>';
+      });
+      return h;
+    }
+    document.getElementById('resumoTitulo').textContent = 'Resumo de ' + diaCurto(dia);
+    document.getElementById('resumoBody').innerHTML =
+      bloco('Visitados', itens.filter(function(x){ return x.s === 'visitado'; }), true) +
+      bloco('Não fui', itens.filter(function(x){ return x.s === 'nao_fui'; }), false) +
+      bloco('Ainda faltam', itens.filter(function(x){ return x.s === 'pendente'; }), false);
+    document.getElementById('resumoOverlay').classList.add('open');
+  }
+  document.getElementById('btnCloseResumo').addEventListener('click', function(){
+    document.getElementById('resumoOverlay').classList.remove('open');
   });
 
   // ---------- NOVO CONTATO (escritório) ----------
@@ -1381,6 +1647,10 @@
   });
 
   // ---------- IMPORTAR RELATÓRIO DO MÊS (Excel da Goedert) ----------
+  document.getElementById('btnImp').addEventListener('click', function(){
+    el.settingsOverlay.classList.remove('open');
+    document.getElementById('relFile').click();
+  });
   var relInput = document.getElementById('relFile');
   relInput.addEventListener('change', function(){
     var f = relInput.files && relInput.files[0];
