@@ -145,6 +145,19 @@
   .rrow.feito .n{background:#888;}
   .rrow .undo{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:7px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
   .ftag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10px;border:1px solid var(--ink);border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:middle;}
+  .areabar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+  .areabar b{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;}
+  .areabar button{border:0;background:transparent;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;padding:4px 0;}
+  .homecard{background:var(--ink);color:#fff;border-radius:18px;padding:26px 22px;margin-bottom:14px;cursor:pointer;}
+  .homecard:active{opacity:.85;}
+  .homecard .t{font-size:26px;font-weight:800;letter-spacing:-0.02em;}
+  .homecard .s{font-size:13.5px;color:#bdbdbd;margin-top:6px;}
+  .homecard.claro{background:var(--surface);color:var(--ink);border:1px solid var(--ink);}
+  .homecard.claro .s{color:var(--muted);}
+  .pre{background:var(--ink);color:#fff;border-radius:14px;padding:6px 16px;margin-bottom:12px;}
+  .pre .pt{padding:11px 0;border-top:1px solid #333;font-size:14px;line-height:1.4;}
+  .pre .pt:first-child{border-top:0;}
+  .vsub{font-size:12px;color:var(--muted);margin-top:2px;}
   ::selection{background:#D6D6D6;}
 
   /* ---------- abas, chips, relatórios ---------- */
@@ -344,14 +357,15 @@
   var MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
   var state = {
-    view: 'rotas',          // rotas | hoje | clientes | cliente
+    view: 'home',           // home | rotas | roteiro | atend | pend | alertas | clientes | cliente
+    area: 'rua',            // rua | escritorio (área em uso)
     tab: 'rua',             // rua | escritorio | compras (dentro de cliente)
     from: 'clientes',       // de onde o cliente foi aberto: clientes | hoje
     rotas: [], clientes: [], anotacoes: [], contatos: [], ultimas: {},
     vendas: null, vendasErro: false,
     currentRota: null, currentCliente: null,
     selectedStatus: null,
-    q: {rotas:''},
+    q: {rotas:'', atend:''},
     roteiros: [], rdia: 0, rdiaInit: false,
     paradosMostrar: POR_PAGINA,
     pararamMostrar: 15
@@ -482,6 +496,7 @@
         renderCurrentView();
         processarFila();
         syncRoteiros();
+        loadVendas(function(){});
       })
       .catch(function(){
         var cached = null;
@@ -490,6 +505,7 @@
           aplicarDados(JSON.parse(cached));
           reaplicarPendentes();
           renderCurrentView();
+          loadVendas(function(){});
           showToast('Sem conexão — mostrando dados salvos');
         } else {
           renderLoadError();
@@ -498,17 +514,48 @@
   }
 
   // vendas: pesado, carrega só quando precisa
+  // guarda as compras no celular (IndexedDB) para o resumo funcionar sem sinal na rua
+  function idbOpen(){
+    return new Promise(function(res, rej){
+      var r = indexedDB.open('wm_rotas', 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore('kv'); };
+      r.onsuccess = function(){ res(r.result); };
+      r.onerror = function(){ rej(r.error); };
+    });
+  }
+  function idbGet(k){
+    return idbOpen().then(function(db){ return new Promise(function(res, rej){
+      var q = db.transaction('kv').objectStore('kv').get(k);
+      q.onsuccess = function(){ res(q.result); }; q.onerror = function(){ rej(q.error); };
+    }); });
+  }
+  function idbSet(k, v){
+    return idbOpen().then(function(db){ return new Promise(function(res, rej){
+      var t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k);
+      t.oncomplete = function(){ res(); }; t.onerror = function(){ rej(t.error); };
+    }); });
+  }
+  var vendasCbs = [], vendasCarregando = false;
   function loadVendas(cb){
     if(state.vendas){ cb(); return; }
-    state.vendasErro = false;
-    fetch(API_URL + '?code=' + encodeURIComponent(getCodigo()) + '&parte=vendas')
-      .then(function(r){ return r.json(); })
-      .then(function(data){
-        if(data.erro){ state.vendasErro = true; state.vendas = []; }
-        else state.vendas = data.vendas || [];
-        cb();
-      })
-      .catch(function(){ state.vendasErro = true; state.vendas = null; cb(); });
+    vendasCbs.push(cb);
+    if(vendasCarregando) return;
+    vendasCarregando = true; state.vendasErro = false;
+    function fim(){ vendasCarregando = false; var l = vendasCbs; vendasCbs = []; l.forEach(function(f){ try{ f(); }catch(e){} }); }
+    function rede(temCache){
+      return fetch(API_URL + '?code=' + encodeURIComponent(getCodigo()) + '&parte=vendas')
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+          if(data.erro){ if(!temCache){ state.vendasErro = true; state.vendas = null; } return; }
+          state.vendas = data.vendas || []; state._res = {}; state._sug = {};
+          idbSet('vendas', {ts: Date.now(), v: state.vendas}).catch(function(){});
+        })
+        .catch(function(){ if(!temCache){ state.vendasErro = true; state.vendas = null; } });
+    }
+    idbGet('vendas').catch(function(){ return null; }).then(function(c){
+      if(c && c.v){ state.vendas = c.v; fim(); rede(true); }   // usa o guardado já e atualiza em segundo plano
+      else rede(false).then(fim);
+    });
   }
 
   function renderNoConfig(){
@@ -537,16 +584,21 @@
 
   // ---------- navegação ----------
   function renderCurrentView(){
-    if(state.view === 'rotas') renderRotas();
+    if(state.view === 'home') renderHome();
+    else if(state.view === 'rotas') renderRotas();
     else if(state.view === 'roteiro') renderRoteiro();
+    else if(state.view === 'atend') renderAtend();
+    else if(state.view === 'pend') renderPend();
+    else if(state.view === 'alertas') renderAlertas();
     else if(state.view === 'clientes') renderClientes();
     else if(state.view === 'cliente') renderCliente();
   }
 
+  el.brand.addEventListener('click', function(){ if(state.view !== 'cliente'){ state.view = 'home'; renderCurrentView(); } });
   el.back.addEventListener('click', function(){
     if(state.view === 'cliente'){
-      if(state.from === 'roteiro'){ state.view = 'roteiro'; renderRoteiro(); }
-      else if(state.from === 'rotas'){ state.view = 'rotas'; renderRotas(); }
+      var f = state.from;
+      if(f === 'roteiro' || f === 'rotas' || f === 'atend' || f === 'pend' || f === 'alertas'){ state.view = f; renderCurrentView(); }
       else { state.view = 'clientes'; renderClientes(); }
     }
     else if(state.view === 'clientes'){ state.view = 'rotas'; renderRotas(); }
@@ -558,13 +610,22 @@
     if(!n) return '';
     return '<div class="filabar" id="filaBar"><span>⏳ ' + n + (n === 1 ? ' item aguardando sinal para enviar' : ' itens aguardando sinal para enviar') + '</span><button id="btnFila">Enviar agora</button></div>';
   }
+  var MENUS = {
+    rua: [['rotas','Rotas'], ['roteiro','Roteiro do dia']],
+    escritorio: [['atend','Atendimento'], ['pend','Pendências'], ['alertas','Alertas']]
+  };
   function topNav(ativo){
-    return filaBar() + '<div class="seg" id="topSeg">' +
-      '<button data-go="rotas" class="' + (ativo==='rotas'?'on':'') + '">Rotas</button>' +
-      '<button data-go="roteiro" class="' + (ativo==='roteiro'?'on':'') + '">Roteiro do dia</button>' +
-      '</div>';
+    var area = (ativo === 'atend' || ativo === 'pend' || ativo === 'alertas') ? 'escritorio' : 'rua';
+    state.area = area;
+    return filaBar() +
+      '<div class="areabar"><b>' + (area === 'rua' ? 'Rua' : 'Escritório') + '</b><button id="btnInicio">← Início</button></div>' +
+      '<div class="seg" id="topSeg">' + MENUS[area].map(function(m){
+        return '<button data-go="' + m[0] + '" class="' + (ativo === m[0] ? 'on' : '') + '">' + m[1] + '</button>';
+      }).join('') + '</div>';
   }
   function bindTopNav(){
+    var bi = document.getElementById('btnInicio');
+    if(bi) bi.addEventListener('click', function(){ state.view = 'home'; renderCurrentView(); });
     var bf = document.getElementById('btnFila');
     if(bf) bf.addEventListener('click', function(){ processarFila(true); });
     Array.prototype.forEach.call(document.querySelectorAll('#topSeg button'), function(b){
@@ -633,7 +694,8 @@
     res.innerHTML = html;
     Array.prototype.forEach.call(res.querySelectorAll('[data-bcli]'), function(node){
       node.addEventListener('click', function(){
-        openCliente(node.getAttribute('data-bcli'), 'rua', 'rotas');
+        if(view === 'atend') openCliente(node.getAttribute('data-bcli'), 'escritorio', 'atend');
+        else openCliente(node.getAttribute('data-bcli'), 'rua', 'rotas');
       });
     });
   }
@@ -718,9 +780,10 @@
   function openCliente(id, tab, from){
     state.currentCliente = clienteById(id);
     if(!state.currentCliente) return;
-    if(from === 'roteiro' || from === 'rotas') state.currentRota = rotaById(state.currentCliente.id_rota) || state.currentRota;
+    if(from === 'roteiro' || from === 'rotas' || from === 'clientes') state.currentRota = rotaById(state.currentCliente.id_rota) || state.currentRota;
     state.from = from || 'clientes';
-    state.tab = tab || 'rua';
+    state.area = (from === 'atend' || from === 'pend' || from === 'alertas') ? 'escritorio' : 'rua';
+    state.tab = tab || (state.area === 'rua' ? 'rua' : 'escritorio');
     state.view = 'cliente';
     renderCliente();
   }
@@ -812,9 +875,12 @@
     el.eyebrow.textContent = rota ? rota.nome_rota : '';
     el.pageTitle.textContent = c.nome_cliente || 'Cliente';
 
+    if(state.area === 'rua' && state.tab === 'escritorio') state.tab = 'rua';
+    if(state.area === 'escritorio' && state.tab === 'rua') state.tab = 'escritorio';
     var html = '<div class="seg" id="cliSeg">' +
-      '<button data-t="rua" class="' + (state.tab==='rua'?'on':'') + '">Rua</button>' +
-      '<button data-t="escritorio" class="' + (state.tab==='escritorio'?'on':'') + '">Escritório</button>' +
+      (state.area === 'rua'
+        ? '<button data-t="rua" class="' + (state.tab==='rua'?'on':'') + '">Visita</button>'
+        : '<button data-t="escritorio" class="' + (state.tab==='escritorio'?'on':'') + '">Atendimento</button>') +
       '<button data-t="compras" class="' + (state.tab==='compras'?'on':'') + '">Compras</button></div>';
 
     el.content.innerHTML = html + '<div id="tabBody"></div>';
@@ -881,7 +947,7 @@
       if(telR) html += '<a class="btn secondary" href="tel:' + escapeAttr(telR) + '">Ligar</a>';
       html += '</div>';
     }
-    html += cardComprasRua(c.id_cliente);
+    html += '<div id="resumoSlot"></div>';
     html += '<div class="section-label">Histórico de visitas</div>';
     if(!notas.length){
       html += '<div class="empty" style="margin-top:0;"><p>Nenhuma anotação ainda. Registre a primeira visita com o botão abaixo.</p></div>';
@@ -899,6 +965,7 @@
     html += '<div class="fab-bar"><button class="btn block" id="btnNewNote">+ Nova anotação</button></div>';
     document.getElementById('tabBody').innerHTML = html;
     document.getElementById('btnNewNote').onclick = openNoteSheet;
+    preencherResumo(c, 'rua');
   }
 
   function renderTabEscritorio(c){
@@ -912,7 +979,10 @@
       if(tel) html += '<a class="btn secondary" href="tel:' + escapeAttr(tel) + '">Ligar</a>';
       html += '</div>';
     }
-    html += '<button class="btn block" id="btnOferta" style="margin-bottom:6px;">O que oferecer</button>';
+    var uv = anotacoesDe(c.id_cliente)[0];
+    if(uv) html += '<div class="card" style="font-size:13px;"><b>Última visita da rua</b> · ' + escapeHtml(formatDay(new Date(uv.data))) + (uv.vendedor ? ' · ' + escapeHtml(uv.vendedor) : '') + '<br>' + escapeHtml(statusLabel(uv.status_venda)) + (uv.observacao ? ' — ' + escapeHtml(uv.observacao) : '') + '</div>';
+    html += '<div id="resumoSlot"></div>';
+    html += '<button class="btn block" id="btnOferta" style="margin-bottom:6px;">Ver todas as sugestões de oferta</button>';
 
     var prox = proximoMarcado(c.id_cliente);
     if(prox){
@@ -943,6 +1013,7 @@
     document.getElementById('tabBody').innerHTML = html;
     document.getElementById('btnNewContato').onclick = openContatoSheet;
     document.getElementById('btnOferta').onclick = openOferta;
+    preencherResumo(c, 'escritorio');
   }
 
   // ---------- COMPRAS (relatório) ----------
@@ -952,19 +1023,19 @@
 
   function renderTabCompras(c){
     var body = document.getElementById('tabBody');
+    if(state.vendas === null && state.vendasErro){
+      body.innerHTML = '<div class="empty"><h2>Não foi possível carregar</h2><p>Confira a internet e tente de novo.</p><button class="btn" id="btnRetryV">Tentar de novo</button></div>';
+      document.getElementById('btnRetryV').onclick = function(){ state.vendasErro = false; renderTabCompras(c); };
+      return;
+    }
     if(state.vendas === null){
       body.innerHTML = '<div class="loader">carregando compras…</div>';
       loadVendas(function(){ if(state.view==='cliente' && state.tab==='compras') renderTabCompras(c); });
       return;
     }
-    if(state.vendasErro){
-      body.innerHTML = '<div class="empty"><h2>Não foi possível carregar</h2><p>Confira a internet e tente de novo.</p><button class="btn" id="btnRetryV">Tentar de novo</button></div>';
-      document.getElementById('btnRetryV').onclick = function(){ state.vendas = null; renderTabCompras(c); };
-      return;
-    }
     var rows = vendasDe(c.id_cliente);
     if(!rows.length){
-      body.innerHTML = '<div class="empty"><h2>Sem compras registradas</h2><p>Quando as notas fiscais deste cliente forem enviadas (tela Hoje → Enviar nota fiscal), o relatório aparece aqui.</p></div>';
+      body.innerHTML = '<div class="empty"><h2>Sem compras registradas</h2><p>Quando o relatório do mês for importado (engrenagem ⚙ → Importar relatório), as compras deste cliente aparecem aqui.</p></div>';
       return;
     }
 
@@ -1144,7 +1215,7 @@
       }
       var lista = sugestoes(c.id_cliente);
       if(!lista.length){
-        body.innerHTML = '<div class="empty" style="margin-top:0;"><p>Ainda não há histórico de compras deste cliente para sugerir algo. Envie as notas fiscais dele (tela Hoje) e as sugestões aparecem.</p></div>';
+        body.innerHTML = '<div class="empty" style="margin-top:0;"><p>Ainda não há histórico de compras deste cliente para sugerir algo. Importe o relatório do mês (engrenagem ⚙) e as sugestões aparecem.</p></div>';
         return;
       }
       body.innerHTML = '<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Para ' + escapeHtml(c.nome_cliente || '') + '</div>' +
@@ -1288,6 +1359,301 @@
     });
   });
 
+
+
+  // ---------- RESUMO DE COMPRAS DO CLIENTE (usado na Rua e no Escritório) ----------
+  function dtv(x){ var p = String(x).slice(0,10).split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function sugestoesMemo(id){
+    state._sug = state._sug || {};
+    if(!state._sug[id]) state._sug[id] = sugestoes(id);
+    return state._sug[id];
+  }
+  function resumoCompras(id){
+    if(!state.vendas) return null;
+    state._res = state._res || {};
+    if(state._res[id] !== undefined) return state._res[id];
+    var rows = vendasDe(id), out = null;
+    if(rows.length){
+      var hoje = today();
+      rows.forEach(function(v){ v._dt = v._dt || dtv(v.d); });
+      var mapa = {};
+      rows.forEach(function(v){
+        var k = v.nf + '|' + String(v.d).slice(0,10);
+        var n = mapa[k] || (mapa[k] = {d: v._dt, total: 0});
+        n.total += Number(v.v) || 0;
+      });
+      var pos = Object.keys(mapa).map(function(k){ return mapa[k]; }).filter(function(n){ return n.total > 0; })
+        .sort(function(a,b){ return b.d - a.d; });
+      if(pos.length){
+        var ult = pos[0];
+        var n12 = pos.filter(function(n){ return diasEntre(hoje, n.d) <= 365; });
+        var base = n12.length ? n12 : pos;
+        var ticket = base.reduce(function(a,n){ return a + n.total; }, 0) / base.length;
+        var primeira = pos[pos.length-1].d;
+        var diasHist = diasEntre(hoje, primeira);
+        var mesesAtivo = Math.min(12, Math.max(1, Math.ceil(diasHist / 30)));
+        var total12 = 0, rec = 0, ant = 0;
+        rows.forEach(function(v){
+          var dd = diasEntre(hoje, v._dt), val = Number(v.v) || 0;
+          if(dd <= 365) total12 += val;
+          if(dd <= 90) rec += val; else if(dd <= 360) ant += val;
+        });
+        var tend = (diasHist > 180 && ant > 0) ? ((rec / 3) / (ant / 9) - 1) : null;
+
+        // produtos
+        var doyHoje = Math.floor((hoje - new Date(hoje.getFullYear(),0,0)) / 86400000);
+        var p12 = {}, pEp = {}, pAll = {}, meses = [0,0,0,0,0,0,0,0,0,0,0,0];
+        rows.forEach(function(v){
+          var val = Number(v.v) || 0, k = v.cp || v.p, dd = diasEntre(hoje, v._dt);
+          meses[v._dt.getMonth()] += val;
+          (pAll[k] = pAll[k] || {nome: v.p, valor: 0}).valor += val;
+          if(dd <= 365) (p12[k] = p12[k] || {nome: v.p, valor: 0}).valor += val;
+          if(v._dt.getFullYear() < hoje.getFullYear()){
+            var doy = Math.floor((v._dt - new Date(v._dt.getFullYear(),0,0)) / 86400000);
+            var dif = Math.abs(doy - doyHoje); if(dif > 182) dif = 365 - dif;
+            if(dif <= 30) (pEp[k] = pEp[k] || {nome: v.p, valor: 0}).valor += val;
+          }
+        });
+        function ord(o){ return Object.keys(o).map(function(k){ return o[k]; }).filter(function(p){ return p.valor > 0; }).sort(function(a,b){ return b.valor - a.valor; }); }
+        var lista12 = ord(Object.keys(p12).length ? p12 : pAll);
+        var top = lista12.slice(0, 3);
+        var menos = lista12.length >= 5 ? lista12.slice(-2).reverse() : [];
+        var epoca = ord(pEp).slice(0, 3);
+
+        // ritmo de compra
+        var gaps = [];
+        for(var i = 0; i < Math.min(pos.length - 1, 6); i++) gaps.push(diasEntre(pos[i].d, pos[i+1].d));
+        var ritmo = gaps.length >= 2 ? gaps.reduce(function(a,b){ return a + b; }, 0) / gaps.length : null;
+        var desde = diasEntre(hoje, ult.d);
+
+        // pontos para comentar
+        var pontos = [];
+        if(ritmo && desde > ritmo * 1.5 && desde > 30) pontos.push('Está há <b>' + desde + ' dias</b> sem comprar (o normal dele é a cada ~' + Math.round(ritmo) + ' dias).');
+        else if(!ritmo && desde > 90) pontos.push('Está há <b>' + desde + ' dias</b> sem comprar.');
+        if(tend !== null && tend <= -0.25) pontos.push('Comprando <b>' + Math.round(-tend * 100) + '% abaixo</b> do normal nos últimos 3 meses. Vale perguntar o que mudou.');
+        if(tend !== null && tend >= 0.25) pontos.push('Comprando <b>' + Math.round(tend * 100) + '% acima</b> do normal nos últimos 3 meses. Vale reconhecer.');
+        var rc = sugestoesMemo(id).filter(function(x){ return x.tags.indexOf('Recompra') >= 0; })[0];
+        if(rc) pontos.push('<b>' + escapeHtml(nomeCurto(rc.nome)) + '</b>: ' + escapeHtml(rc.motivos[0]));
+        if(epoca.length) pontos.push('Nesta época do ano costuma levar <b>' + escapeHtml(nomeCurto(epoca[0].nome)) + '</b>.');
+        if(top.length) pontos.push('Compra bastante <b>' + escapeHtml(nomeCurto(top[0].nome)) + '</b>. Pergunte como está saindo.');
+        out = {ult: ult, desde: desde, ticket: ticket, mediaMensal: total12 / mesesAtivo, tend: tend, top: top, menos: menos,
+               epoca: epoca, meses: meses, pontos: pontos.slice(0, 4), nNotas: pos.length};
+      }
+    }
+    state._res[id] = out;
+    return out;
+  }
+
+  function resumoHtml(c, modo){
+    var r = resumoCompras(c.id_cliente);
+    if(!r) return '<div class="section-label">Compras</div><div class="card" style="font-size:13.5px;color:var(--muted);">Nenhuma compra registrada para este cliente. Boa chance de apresentar o mix.</div>';
+    var h = '';
+    if(modo === 'rua' && r.pontos.length){
+      h += '<div class="section-label">Antes de entrar</div><div class="pre">' +
+        r.pontos.map(function(p){ return '<div class="pt">' + p + '</div>'; }).join('') + '</div>';
+    }
+    h += '<div class="section-label">Resumo de compras</div><div class="stats">' +
+      stat('Média por mês', brl(r.mediaMensal)) +
+      stat('Ticket médio', brl(r.ticket)) +
+      stat('Última compra', formatDay(r.ult.d)) +
+      stat('Últimos 3 meses', r.tend === null ? '—' : ((r.tend >= 0 ? '+' : '') + Math.round(r.tend * 100) + '%')) +
+      '</div><div class="vsub" style="margin-bottom:6px;">Última compra há ' + r.desde + ' dias (' + brl(r.ult.total) + '). "Últimos 3 meses" compara com o normal dele.</div>';
+    h += '<div class="section-label">O que mais compra</div><div class="card">' +
+      r.top.map(function(p){ return '<div class="prow"><div class="n">' + escapeHtml(nomeCurto(p.nome)) + '</div><div class="m">' + brl(p.valor) + '</div></div>'; }).join('') + '</div>';
+    if(r.menos.length){
+      h += '<div class="section-label">O que menos compra</div><div class="card">' +
+        r.menos.map(function(p){ return '<div class="prow"><div class="n">' + escapeHtml(nomeCurto(p.nome)) + '</div><div class="m">' + brl(p.valor) + '</div></div>'; }).join('') + '</div>';
+    }
+    if(r.epoca.length){
+      h += '<div class="section-label">Nesta época do ano costuma levar</div><div class="card">' +
+        r.epoca.map(function(p){ return '<div class="prow"><div class="n">' + escapeHtml(nomeCurto(p.nome)) + '</div></div>'; }).join('') + '</div>';
+    }
+    var maxM = Math.max.apply(null, r.meses), mesTop = r.meses.indexOf(maxM);
+    h += '<div class="section-label">Quando compra</div><div class="card"><div class="bars">' +
+      r.meses.map(function(m, i){
+        var hh = maxM > 0 ? Math.max(Math.round(m / maxM * 100), m > 0 ? 4 : 0) : 0;
+        return '<div class="b' + (i === mesTop && maxM > 0 ? ' top' : '') + '" style="height:' + hh + '%"></div>';
+      }).join('') + '</div><div class="bars-l">' + MESES.map(function(m){ return '<span>' + m + '</span>'; }).join('') + '</div>' +
+      (maxM > 0 ? '<div style="font-size:12.5px;color:#555;margin-top:10px;">Mês mais forte: <b>' + MESES[mesTop] + '</b></div>' : '') + '</div>';
+    if(modo === 'escritorio'){
+      var sg = sugestoesMemo(c.id_cliente).slice(0, 4);
+      if(sg.length){
+        h += '<div class="section-label">Dá para oferecer</div>' + sg.map(function(x){
+          return '<div class="sug"><h4>' + escapeHtml(nomeCurto(x.nome)) + '</h4>' +
+            x.tags.map(function(t){ return '<span class="tagpill' + (t==='Parecidos'?' l':'') + '">' + escapeHtml(t) + '</span>'; }).join('') +
+            '<div class="why">' + escapeHtml(x.motivos[0]) + '</div></div>';
+        }).join('');
+      }
+    }
+    return h;
+  }
+  function preencherResumo(c, modo){
+    var slot = document.getElementById('resumoSlot');
+    if(!slot) return;
+    if(state.vendas === null && !state.vendasErro){
+      slot.innerHTML = cardComprasRua(c.id_cliente) + '<div class="loader" style="padding:6px;">carregando resumo…</div>';
+      loadVendas(function(){ if(state.view === 'cliente' && state.currentCliente === c) preencherResumo(c, modo); });
+      return;
+    }
+    if(state.vendas === null){
+      slot.innerHTML = cardComprasRua(c.id_cliente) + '<div class="vsub" style="margin-bottom:10px;">Resumo completo indisponível agora. Abra o app com internet uma vez para ele ficar guardado no celular.</div>';
+      return;
+    }
+    slot.innerHTML = resumoHtml(c, modo);
+  }
+
+  // ---------- INÍCIO ----------
+  function renderHome(){
+    el.back.style.display = 'none';
+    el.brand.style.display = 'block';
+    el.eyebrow.textContent = getVendedor() ? ('Olá, ' + getVendedor()) : 'WM Representações';
+    el.pageTitle.textContent = 'Início';
+    var nRet = listaRetornos().length;
+    el.content.innerHTML = filaBar() +
+      '<div class="homecard" id="goEsc"><div class="t">Escritório</div><div class="s">Atendimento · Pendências · Alertas' + (nRet ? ' · ' + nRet + (nRet === 1 ? ' retorno' : ' retornos') + ' para hoje' : '') + '</div></div>' +
+      '<div class="homecard claro" id="goRua"><div class="t">Rua</div><div class="s">Rotas · Roteiro do dia</div></div>';
+    var bf = document.getElementById('btnFila');
+    if(bf) bf.addEventListener('click', function(){ processarFila(true); });
+    document.getElementById('goEsc').addEventListener('click', function(){ state.view = 'atend'; renderCurrentView(); });
+    document.getElementById('goRua').addEventListener('click', function(){ state.view = 'rotas'; renderCurrentView(); });
+  }
+
+  function bindHrows(from){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-hcli]'), function(node){
+      node.addEventListener('click', function(){ openCliente(node.getAttribute('data-hcli'), 'escritorio', from); });
+    });
+  }
+
+  // ---------- ESCRITÓRIO · ATENDIMENTO ----------
+  function renderAtend(){
+    el.back.style.display = 'none';
+    el.brand.style.display = 'block';
+    el.eyebrow.textContent = getVendedor() ? ('Olá, ' + getVendedor()) : 'WM Representações';
+    el.pageTitle.textContent = 'Atendimento';
+    var html = topNav('atend') + buscaHtml('atend') + '<div id="lista">';
+    // últimos clientes atendidos
+    var vistos = {}, rec = [];
+    state.contatos.slice().sort(function(a,b){ return new Date(b.data) - new Date(a.data); }).forEach(function(ct){
+      var id = String(ct.id_cliente);
+      if(vistos[id] || rec.length >= 8) return;
+      var c = clienteById(id); if(!c) return;
+      vistos[id] = 1; rec.push({c: c, ct: ct});
+    });
+    html += '<div class="section-label">Últimos atendimentos</div>';
+    if(!rec.length) html += '<div class="empty" style="margin-top:0;padding:18px;"><p style="margin:0;">Busque o cliente pelo nome, CNPJ ou telefone para abrir a ficha de atendimento.</p></div>';
+    rec.forEach(function(r){
+      html += hrow(r.c, [r.ct.acao, r.ct.resultado].filter(Boolean).join(' · ') || 'Contato', formatDay(new Date(r.ct.data)), 'soft');
+    });
+    el.content.innerHTML = html + '</div>';
+    bindTopNav(); bindBusca('atend'); bindHrows('atend');
+  }
+
+  // ---------- ESCRITÓRIO · PENDÊNCIAS ----------
+  function listaAguardando(){
+    var hoje = today(), out = [];
+    state.clientes.forEach(function(c){
+      var ct = contatosDe(c.id_cliente)[0];
+      if(!ct) return;
+      var res = ct.resultado || '', acao = ct.acao || '';
+      if(res === 'Fechou venda' || res === 'Sem interesse') return;
+      var motivo = '';
+      if(acao.indexOf('Proposta/orçamento') >= 0) motivo = 'Proposta/orçamento enviado';
+      else if(res === 'Pediu orçamento') motivo = 'Pediu orçamento';
+      else if(res === 'Não atendeu') motivo = 'Não atendeu';
+      if(!motivo) return;
+      var dias = diasEntre(hoje, new Date(ct.data));
+      if(dias < 1 || dias > 45) return;
+      if(proximoMarcado(c.id_cliente)) return;  // já tem retorno marcado, aparece na outra lista
+      out.push({c: c, dias: dias, motivo: motivo});
+    });
+    return out.sort(function(a,b){ return b.dias - a.dias; });
+  }
+  function renderPend(){
+    el.back.style.display = 'none';
+    el.brand.style.display = 'block';
+    el.eyebrow.textContent = getVendedor() ? ('Olá, ' + getVendedor()) : 'WM Representações';
+    el.pageTitle.textContent = 'Pendências';
+    var hoje = today();
+    var ret = listaRetornos();
+    var prox = [];
+    state.clientes.forEach(function(c){
+      var p = proximoMarcado(c.id_cliente);
+      if(p){ var d = diasEntre(p, hoje); if(d > 0 && d <= 7) prox.push({c: c, d: d, data: p}); }
+    });
+    prox.sort(function(a,b){ return a.d - b.d; });
+    var ag = listaAguardando();
+
+    var html = topNav('pend') + '<div id="lista">';
+    html += '<div class="section-label" style="margin-top:6px;">Retornos de hoje e atrasados · ' + ret.length + '</div>';
+    if(!ret.length) html += '<div class="empty" style="margin-top:0;padding:18px;"><p style="margin:0;">Nenhum retorno para hoje. Boa!</p></div>';
+    ret.forEach(function(r){
+      var rota = rotaById(r.c.id_rota);
+      html += hrow(r.c, rota ? rota.nome_rota : '', r.dias === 0 ? 'Hoje' : (r.dias + (r.dias === 1 ? ' dia atrasado' : ' dias atrasado')), 'late');
+    });
+    html += '<div class="section-label">Aguardando resposta · ' + ag.length + '</div>';
+    if(!ag.length) html += '<div class="empty" style="margin-top:0;padding:18px;"><p style="margin:0;">Nada aguardando. Propostas enviadas e ligações sem resposta aparecem aqui.</p></div>';
+    ag.slice(0, 30).forEach(function(r){ html += hrow(r.c, r.motivo, 'há ' + r.dias + (r.dias === 1 ? ' dia' : ' dias'), 'soft'); });
+    if(prox.length){
+      html += '<div class="section-label">Retornos dos próximos 7 dias · ' + prox.length + '</div>';
+      prox.forEach(function(r){ html += hrow(r.c, '', formatDay(r.data), 'soft'); });
+    }
+    el.content.innerHTML = html + '</div>';
+    bindTopNav(); bindHrows('pend');
+  }
+
+  // ---------- ESCRITÓRIO · ALERTAS ----------
+  function alertasQueda(){
+    var hoje = today(), por = {};
+    (state.vendas || []).forEach(function(v){
+      var val = Number(v.v) || 0;
+      var dd = diasEntre(hoje, dtv(v.d));
+      var o = por[v.c] || (por[v.c] = {rec: 0, ant: 0, prim: dd});
+      if(dd <= 90) o.rec += val; else if(dd <= 360) o.ant += val;
+      if(dd > o.prim) o.prim = dd;
+    });
+    var out = [];
+    Object.keys(por).forEach(function(id){
+      var o = por[id], c = clienteById(id);
+      if(!c || o.prim <= 180) return;
+      var recM = o.rec / 3, antM = o.ant / 9;
+      if(antM >= 300 && recM > 0 && recM <= antM * 0.6) out.push({c: c, queda: antM - recM, pct: Math.round((1 - recM / antM) * 100), antM: antM, recM: recM});
+    });
+    return out.sort(function(a,b){ return b.queda - a.queda; });
+  }
+  function renderAlertas(){
+    el.back.style.display = 'none';
+    el.brand.style.display = 'block';
+    el.eyebrow.textContent = getVendedor() ? ('Olá, ' + getVendedor()) : 'WM Representações';
+    el.pageTitle.textContent = 'Alertas';
+    if(state.vendas === null && !state.vendasErro){
+      el.content.innerHTML = topNav('alertas') + '<div class="loader">analisando a carteira…</div>';
+      bindTopNav();
+      loadVendas(function(){ if(state.view === 'alertas') renderAlertas(); });
+      return;
+    }
+    var pararam = listaPararam();
+    var html = topNav('alertas') + '<div id="lista">';
+    html += '<div class="section-label" style="margin-top:6px;">Pararam de comprar · ' + pararam.length + '</div>';
+    html += '<div class="vsub" style="margin-bottom:8px;">Compravam e estão há mais de 60 dias sem pedido. Ordem: quem mais comprava.</div>';
+    pararam.slice(0, state.pararamMostrar).forEach(function(r){
+      var rota = rotaById(r.c.id_rota);
+      html += hrow(r.c, brl(r.t) + ' nos últimos 12 meses' + (rota ? ' · ' + rota.nome_rota : ''), 'há ' + r.dias + ' dias', 'late');
+    });
+    if(pararam.length > state.pararamMostrar) html += '<button class="btn secondary more" id="btnMaisP">Mostrar mais (' + (pararam.length - state.pararamMostrar) + ')</button>';
+    if(state.vendas !== null){
+      var queda = alertasQueda();
+      html += '<div class="section-label">Compras em queda · ' + queda.length + '</div>';
+      html += '<div class="vsub" style="margin-bottom:8px;">Média dos últimos 3 meses pelo menos 40% abaixo do normal dele.</div>';
+      if(!queda.length) html += '<div class="empty" style="margin-top:0;padding:18px;"><p style="margin:0;">Nenhuma queda forte na carteira.</p></div>';
+      queda.slice(0, 25).forEach(function(r){
+        html += hrow(r.c, brl(r.antM) + '/mês antes → ' + brl(r.recM) + '/mês agora', '-' + r.pct + '%', 'late');
+      });
+    }
+    el.content.innerHTML = html + '</div>';
+    bindTopNav(); bindHrows('alertas');
+    var mp = document.getElementById('btnMaisP');
+    if(mp) mp.onclick = function(){ state.pararamMostrar += POR_PAGINA; renderAlertas(); };
+  }
 
   // ---------- ROTEIRO DO DIA (vendedor de rua) ----------
   var ROT_KEY = 'goedert_roteiros';
